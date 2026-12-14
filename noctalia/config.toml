@@ -10,6 +10,9 @@ font_family                  = "Noto Sans"
 time_format                  = "{:%H:%M}"
 date_format                  = "%a %d %b"
 settings_show_advanced       = true
+# Type in Niri's overview to open the launcher, and close overview on launch.
+niri_overview_type_to_launch_enabled = true
+niri_overview_close_on_launch_enabled = true
 circular_avatar              = true
 clipboard_enabled            = true
 screen_time_colorize_icons   = true
@@ -57,14 +60,20 @@ wallpaper_scheme = "muted"          # soft, natural colours from the picture
 # custom_palette = "Amriel" (file: ~/.config/noctalia/palettes/Amriel.json).
 pure_black_dark = false
 
+# Blurred copy of the wallpaper behind Niri's overview (see niri/config.kdl
+# layer-rule noctalia-backdrop). blur 0..1, tint 0..1.
 [backdrop]
-enabled        = false   # keep the wallpaper sharp
+enabled        = true
+blur_intensity = 0.65
+tint_intensity = 0.35
 
 [wallpaper]
 enabled             = true
 fill_mode           = "crop"
 directory           = ""           # empty = ~/Pictures
 transition_on_startup = true
+transition          = ["fade", "zoom", "wipe"]
+transition_duration = 900
 
 [wallpaper.default]
 path = ""                          # set your own wallpaper in the wallpaper picker
@@ -86,9 +95,10 @@ shadow             = false
 auto_hide          = false
 reserve_space      = true
 
-start  = ["amriel", "weather", "media", "sysmon-temp", "sysmon-cpu"]
-center = ["workspaces"]
-end    = ["tray", "network", "bluetooth", "volume", "keyboard_layout", "clock", "theme_mode", "notifications", "session"]
+# Edit these lists from the Amriel Widget Shelf (Mod+Alt+Space).
+start  = ["amriel", "weather", "media"]
+center = ["workspaces", "focus"]
+end    = ["updates", "net", "tray", "network", "bluetooth", "volume", "keyboard_layout", "clock", "theme_mode", "notifications", "session"]
 
 # Pill-shaped widgets, like the reference shots.
 capsule                = true
@@ -115,7 +125,8 @@ type = "amriel/amriel:button"
 type = "weather"
 
 [widget.media]
-type = "media"
+# Amriel media: MPRIS (Spotify, mpv, browsers), MPD (MangoAMP) and fallback.
+type = "amriel/amriel:media"
 
 [widget.workspaces]
 type = "workspaces"
@@ -134,6 +145,68 @@ visualization = "none"
 type        = "clock"
 format      = "{:%H:%M}"
 font_weight = 600
+
+# Amriel plugin widgets. Turn any of them on from the Widget Shelf.
+[widget.focus]
+type = "amriel/amriel:focus"
+
+[widget.net]
+type = "amriel/amriel:net"
+
+[widget.updates]
+type = "amriel/amriel:updates"
+
+[widget.spark]
+type = "amriel/amriel:spark"
+
+# Extra built-in widgets, ready for the Widget Shelf.
+[widget.active_window]
+type = "active_window"
+
+[widget.audio_visualizer]
+type = "audio_visualizer"
+
+[widget.taskbar]
+type = "taskbar"
+
+[widget.battery]
+type = "battery"
+
+[widget.brightness]
+type = "brightness"
+
+[widget.caffeine]
+type = "caffeine"
+
+[widget.nightlight]
+type = "nightlight"
+
+[widget.power_profile]
+type = "power_profile"
+
+[widget.privacy]
+type = "privacy"
+
+[widget.lock_keys]
+type = "lock_keys"
+
+[widget.clipboard]
+type = "clipboard"
+
+[widget.screenshot]
+type = "screenshot"
+
+[widget.launcher]
+type = "launcher"
+
+[widget.control-center]
+type = "control-center"
+
+[widget.settings]
+type = "settings"
+
+[widget.wallpaper]
+type = "wallpaper"
 
 # Sun/moon button. Click it to switch the Amriel palette between dark and light.
 [widget.theme_mode]
@@ -180,6 +253,9 @@ show_avatar_border = true
 
 [control_center.media]
 show_visualizer = true
+
+[[control_center.shortcuts]]
+type = "caffeine"
 
 [[control_center.shortcuts]]
 type = "wifi"

@@ -9,43 +9,197 @@ a dark mauve setup, a light lavender setup, and a Niri bar layout.
 | --- | --- |
 | `noctalia/config.toml` | Bar, dock, control center, OSD, lock screen and comfort settings |
 | `noctalia/palettes/Amriel.json` | Optional palette with dark and light variants, plus terminal colors |
-| `plugin/` | Noctalia plugin: bar button, menu, settings panel and keybind cheatsheet |
+| `plugin/` | Noctalia plugin: bar button, menu, widget shelf, settings panel, keybind cheatsheet and fun bar widgets |
 | `niri/config.kdl` | Niri config: keybinds, window rules, Dual-Kawase blur, BR-ABNT2 keyboard |
 | `settings/amriel-blur` | Command line blur preset switch, used by the settings panel |
 | `settings/amriel-corners` | Corner preset switch for the whole shell |
+| `settings/amriel-doctor` | Health check for configs, plugin, overview blur and media |
 | `screenshots/` | The three reference pictures |
-| `install.sh` | Copies everything into place and backs up old files |
+| `install.sh` | One-line installer: packages, files, backup, reload. Works from a checkout, a pipe or the package |
+| `PKGBUILD` | Arch and CachyOS package recipe for `amriel-shell` |
+| `VERSION`, `CHANGELOG.md` | Version number and release notes |
 
 The shell UI is a Noctalia plugin written in Luau. Noctalia draws it with its own
 theme-aware controls, so there is no GTK app and no extra window toolkit.
 
 ## Install
 
+### One line (Arch and CachyOS)
+
 ```sh
-./install.sh
-noctalia msg plugins enable amriel/amriel
+curl -fsSL https://raw.githubusercontent.com/floatingskies/amriel-shell/main/install.sh | bash
+```
+
+The installer finds Arch or CachyOS, adds missing packages with pacman, copies
+the files and backs up old ones to `~/.dotfiles-backup`. It reloads Noctalia
+when it is running.
+
+| Option | Effect |
+| --- | --- |
+| `--with-browser` | Also install `plasma-browser-integration` for YouTube MPRIS |
+| `--no-packages` | Skip pacman and only copy files |
+| `--dry-run` | Print the plan and change nothing |
+| `--version` | Print the Amriel version |
+
+From a checkout, run `./install.sh`. Then check the config:
+
+```sh
 noctalia config validate
+niri validate
 ```
 
 Then log in to Niri, or run `noctalia` in your session. Pick a wallpaper in the
 wallpaper picker. No wallpaper ships with this repo.
 
+### Package
+
+```sh
+makepkg -si          # build and install amriel-shell from PKGBUILD
+amriel-install       # apply the installed files to your user account
+```
+
+The package installs the files to `/usr/share/amriel-shell`, plus the commands
+`amriel-install`, `amriel-blur` and `amriel-corners`. The version comes from the
+`VERSION` file, which also feeds `plugin.toml` and the PKGBUILD.
+
 ## Menu, settings and keybinds
 
-One plugin, three panels:
+One plugin, four panels:
 
 | Panel | Open with |
 | --- | --- |
 | App menu | `Mod+Space`, or the sparkles button (left click) |
 | Amriel menu | `Mod+MouseRight`, or the button (middle click) |
+| Widget shelf | `Mod+Alt+Space` |
 | Amriel Settings | `Mod+Shift+S`, or the button (right click) |
 | Keybinds | `Mod+Slash` |
 
-- The menu has settings, keybinds, wallpaper, launcher, control center, weather,
-  dark/light, night light, Do Not Disturb, screenshots, lock and session.
-- The settings panel covers light mode, palette, bar height and background,
-  dock visibility, icon size and background, blur preset and night light.
+- The menu has two pages: **Quick actions** (shelf, apps, capture, session) and
+  **Controls** (system switches, window actions, health check). Each page is
+  small, so nothing is hard to find.
+- The widget shelf has zone tabs, a click-to-add list and a confirmed reset.
+- The settings panel is made of cards for appearance, top bar, dock, glass
+  and comfort. It covers light mode, palette, animations, bar height and
+  background, dock position and style, blur preset and night light.
 - The keybind panel reads `niri/config.kdl` and lists every bind in plain words.
+  Noctalia and Amriel commands get friendly names.
+
+## Health check
+
+```sh
+amriel-doctor
+```
+
+The health check tests the Niri and Noctalia configs, the plugin files and its
+enabled state, the overview backdrop layer, the media tools and the daily
+commands. It prints `ok`, `warn` or `fail` for each item and exits non-zero on a
+hard problem. Open it from **Amriel Settings → Health**, from **Learn → Health
+check** in the menu, or with `/am doctor` in the launcher.
+
+## Safe config edits
+
+`amriel-blur` and `amriel-corners` write the Niri config to a temporary file
+first. They run `niri validate` on the new file. If the check fails, they keep
+the old config and print the reason. A broken preset can no longer leave Niri
+without a valid config.
+
+## Widget shelf
+
+The widget shelf controls the top bar. Open it with `Mod+Alt+Space`, or pick
+**Widgets** in the Amriel menu, or press the **Widgets** button in Amriel Settings.
+
+Use the Start, Center and End tabs to pick a zone. The add list shows the
+widgets that are not on the bar yet. Click any row to add it to the active
+zone. The **Add a widget** button opens or hides that list.
+
+- The bar has three zones: Start, Center and End. Each zone shows its widgets.
+- Press **+** on a zone, then pick a widget from the list to add it there.
+- Use the arrows to sort a widget inside its zone.
+- Use the swap button to move a widget to the next zone.
+- Use the trash button to remove a widget from the bar.
+- **Reset widgets** brings back the Amriel default layout. It asks for a second
+  click, so a mistake cannot wipe your bar.
+
+Every change is saved to `bar.main.start`, `bar.main.center` and
+`bar.main.end` and shows on the bar at once.
+
+Scripts can add or remove a widget:
+
+```sh
+noctalia msg plugin amriel/amriel:widgets all add spark
+noctalia msg plugin amriel/amriel:widgets all remove weather
+```
+
+## Fun widgets
+
+New Amriel widgets join the shelf:
+
+| Widget | What it does |
+| --- | --- |
+| **Focus timer** | A 25/5 Pomodoro timer with a progress bar. Click to start or pause, right click to reset, `Mod+Shift+G` to toggle. |
+| **Updates** | Counts pending package updates, like Omarchy's update module. Click to update, right click to check again. |
+| **Net speed** | Live download and upload speed with a tiny graph. Click for the control center. |
+| **Daily spark** | A small friendly line that changes each day. Click to copy it, right click for another. |
+| **Media** | Now playing from MPRIS, MPD and Noctalia controls. Left click opens the control center, right click plays or pauses, scroll changes track. |
+
+## Media widget
+
+The Amriel media widget reads the current track from three places:
+
+- **MPRIS** through `playerctl`: Spotify, mpv (with `mpv-mpris`), VLC,
+  Audacious, Rhythmbox and browsers that publish a media session.
+- **MPRIS through `gdbus`** when `playerctl` is missing. `gdbus` is part of
+  glib, so this works on a normal Arch or CachyOS install.
+- **MPD** through `mpc`: MangoAMP, ncmpc, rmpc and other MPD clients.
+- **Noctalia** media controls as a fallback when no player tool is found.
+
+It shows the artist and title, shows "No media" when nothing plays, and picks
+a playing player over a paused one. The installer adds `playerctl`, `mpc`, `mpv-mpris`
+and `mpd-mpris` from the Arch repos. For local files, `mpv-mpris` lets mpv show
+up in the bar. For YouTube in Firefox or Chrome, install the Plasma Integration
+browser extension (and `plasma-browser-integration` with `--with-browser`).
+
+Scripts can control it:
+
+```sh
+noctalia msg plugin amriel/amriel:media all toggle
+noctalia msg plugin amriel/amriel:media all next
+noctalia msg plugin amriel/amriel:media all previous
+```
+
+## Overview blur
+
+Noctalia draws a blurred, tinted copy of the current wallpaper as its backdrop
+layer. Niri places that layer behind the workspaces in the overview:
+
+```kdl
+layer-rule {
+    match namespace="^noctalia-backdrop$"
+    place-within-backdrop true
+}
+```
+
+`[backdrop]` in `noctalia/config.toml` sets `enabled = true`,
+`blur_intensity = 0.65` and `tint_intensity = 0.35`. Change the wallpaper and
+the overview backdrop follows it.
+
+The shelf also offers the built-in Noctalia widgets: battery, brightness,
+caffeine, power profile, privacy, active window, spectrum, taskbar, lock keys,
+system tray, notifications, clipboard, screenshot, launcher, control center and
+more.
+
+## Omarchy-style triggers
+
+Some ideas from Omarchy's Hyprland setup now live in Niri and Noctalia:
+
+- An updates widget and a network speed graph on the bar.
+- **Triggers** group in the Amriel menu: control center, weather, dark/light,
+  night light, Do Not Disturb, caffeine (block idle), focus timer, colour picker.
+- **Learn** group with the Niri manual and Noctalia docs.
+- Emoji picker from the menu, on the launcher's `/emoji` page.
+- Caffeine, power profile, battery and privacy widgets in the shelf.
+- Quick keys for caffeine, focus, colour pick and power profile.
+- `Mod+Shift+V` floats or tiles the window; the menu has the same action.
 
 ## Corners
 
@@ -66,16 +220,14 @@ Amriel Settings also has a Corners row. The preset edits
 ## Launcher actions
 
 The Noctalia launcher has a new provider. Type `/am` to see quick actions:
-settings, apps, menu, keybinds, dark/light, blur presets, corner presets,
-lock, screenshot and Wi-Fi.
+widgets, settings, apps, menu, keybinds, dark/light, focus, caffeine, color
+picker, emoji, blur presets, corner presets, lock, screenshot and Wi-Fi.
 
 ## Amriel menu layout
 
-The menu is grouped into Apps, Looks, System, Capture and Session, with one
-heading per group, so each thing has one clear place.
-
-`Mod+Space` and a left click on the bar logo open this menu. The full app list
-is one click away, under "Browse all apps".
+The menu has two columns of groups, so each thing has one clear place: Shelf,
+Search, Learn and Triggers on one side; Window, Capture and Session on the
+other. The full app list is one click away, under "Browse all apps".
 
 Scripts can change a setting without opening the panel:
 
@@ -91,7 +243,8 @@ noctalia msg plugin amriel/amriel:settings all apply "onDockToggle false"
 
 ## App menu
 
-`Mod+Space` opens an Omarchy-style menu inside Noctalia:
+`Mod+Space` opens an Omarchy-style menu inside Noctalia. The menu scrolls with
+the mouse wheel, and every panel fits a 1280x720 screen:
 
 - Search field, and the full list of installed apps. Click one to open it.
 - Category filter: All, Internet, Development, Media, Office, Games, System,
@@ -117,6 +270,12 @@ noctalia msg plugin amriel/amriel:settings all apply "onDockToggle false"
 | `Mod+Shift+Q` | Session menu |
 | `Mod+Shift+T` | Toggle dark and light palette |
 | `Mod+Shift+S` | Amriel Settings panel |
+| `Mod+Alt+Space` | Widget shelf |
+| `Mod+Shift+G` | Focus timer start and pause |
+| `Mod+Shift+I` | Caffeine on and off |
+| `Mod+Shift+C` | Pick a color from the screen |
+| `Mod+Shift+P` | Next power profile |
+| `Mod+Shift+V` | Float or tile the window |
 | `Mod+MouseRight` | Amriel menu |
 | `Mod+Slash` | Keybind cheatsheet |
 | `Mod+Shift+N` | Night light on and off |
@@ -161,9 +320,9 @@ Niri 26.04 has no `liquid-glass` keyword. The presets lift saturation instead:
 soft 1.1, glass 1.25, liquid 1.35. The Noctalia surfaces also ask Niri for that
 saturation, so the glass keeps the wallpaper colours bright.
 
-Hot corners (top-left and top-right) open the overview, over a dark backdrop.
-Niri 26.04 cannot blur the overview backdrop itself; the blur settings apply to
-windows and layer surfaces only.
+Hot corners (top-left and top-right) open the overview. The overview backdrop
+is Noctalia's blurred copy of the wallpaper, placed there by the
+`noctalia-backdrop` layer rule (see **Overview blur** above).
 
 ## Window controls
 

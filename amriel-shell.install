@@ -1,0 +1,10 @@
+post_install() {
+    cat <<'EOF'
+Amriel shell is installed in /usr/share/amriel-shell.
+Run `amriel-install` as your user to apply it to your account.
+EOF
+}
+
+post_upgrade() {
+    post_install
+}

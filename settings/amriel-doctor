@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# Amriel Doctor: check the shell install, configs, overview blur and media.
+# Prints ok, warn or fail for each item and exits 1 when something fails.
+set -u
+
+FAILED=0
+WARNED=0
+
+ok()   { printf '  ok    %s\n' "$*"; }
+warn() { printf '  warn  %s\n' "$*"; WARNED=$((WARNED + 1)); }
+fail() { printf '  fail  %s\n' "$*"; FAILED=$((FAILED + 1)); }
+has()  { command -v "$1" >/dev/null 2>&1; }
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+    echo "Usage: amriel-doctor [-h|--help]"
+    echo "Checks the Amriel shell install, configs, overview blur, plugin and media."
+    exit 0
+fi
+
+echo "Amriel Doctor"
+
+# Shell and versions.
+echo
+echo "Shell"
+if has noctalia; then
+    ok "Noctalia: $(noctalia --version 2>/dev/null | head -1)"
+else
+    fail "Noctalia is not installed"
+fi
+if has niri; then
+    ok "Niri: $(niri --version 2>/dev/null | head -1)"
+else
+    fail "Niri is not installed"
+fi
+
+# Config files.
+echo
+echo "Configs"
+NIRI_CONFIG="$HOME/.config/niri/config.kdl"
+NOCTALIA_CONFIG="$HOME/.config/noctalia/config.toml"
+if [ -f "$NIRI_CONFIG" ]; then
+    if has niri && niri validate -c "$NIRI_CONFIG" >/dev/null 2>&1; then
+        ok "Niri config is valid"
+    elif has niri; then
+        fail "Niri config is invalid: run niri validate -c ~/.config/niri/config.kdl"
+    else
+        warn "Niri config found, but niri is not available to check it"
+    fi
+else
+    warn "No Niri config at $NIRI_CONFIG (run amriel-install)"
+fi
+if [ -f "$NOCTALIA_CONFIG" ]; then
+    if has noctalia && noctalia config validate >/dev/null 2>&1; then
+        ok "Noctalia config is valid"
+    elif has noctalia; then
+        fail "Noctalia config is invalid: run noctalia config validate"
+    else
+        warn "Noctalia config found, but noctalia is not available to check it"
+    fi
+else
+    warn "No Noctalia config at $NOCTALIA_CONFIG (run amriel-install)"
+fi
+
+# Plugin files.
+echo
+echo "Amriel plugin"
+PLUGIN_DIR="$HOME/.local/share/noctalia/plugins/amriel"
+if [ -f "$PLUGIN_DIR/plugin.toml" ]; then
+    if has noctalia && noctalia plugins lint "$PLUGIN_DIR" >/dev/null 2>&1; then
+        ok "Plugin files pass lint"
+    elif has noctalia; then
+        fail "Plugin lint failed: run noctalia plugins lint $PLUGIN_DIR"
+    else
+        warn "Plugin found, but noctalia is not available to lint it"
+    fi
+    if has noctalia && noctalia msg plugins list 2>/dev/null | grep -q "amriel/amriel .*enabled"; then
+        ok "Plugin is enabled"
+    else
+        warn "Plugin is not enabled: run noctalia msg plugins enable amriel/amriel"
+    fi
+else
+    fail "Plugin is not installed (run amriel-install or ./install.sh)"
+fi
+
+# Running state.
+echo
+echo "Running"
+if has noctalia && noctalia msg status >/dev/null 2>&1; then
+    ok "Noctalia is running"
+else
+    warn "Noctalia is not running"
+fi
+if has niri && niri msg version >/dev/null 2>&1; then
+    ok "Niri is reachable"
+else
+    warn "Niri is not reachable (not in a Niri session?)"
+fi
+
+# Overview blur.
+echo
+echo "Overview blur"
+if [ -f "$NIRI_CONFIG" ] && grep -q "noctalia-backdrop" "$NIRI_CONFIG"; then
+    ok "Niri places noctalia-backdrop in the overview"
+else
+    warn "Niri has no noctalia-backdrop layer rule"
+fi
+if has niri && niri msg layers 2>/dev/null | grep -q "noctalia-backdrop"; then
+    ok "Overview backdrop layer is present"
+else
+    warn "Overview backdrop layer is not present (restart Noctalia or log in again)"
+fi
+if has noctalia && [ "$(noctalia msg config-get backdrop.enabled 2>/dev/null)" = "true" ]; then
+    ok "Noctalia backdrop is on"
+else
+    warn "Noctalia backdrop is off: noctalia msg config-set backdrop.enabled true"
+fi
+
+# Media widget.
+echo
+echo "Media"
+if has playerctl; then
+    count=$(playerctl -a metadata --format '{{playerName}}' 2>/dev/null | grep -c . || true)
+    ok "playerctl is installed ($count MPRIS player(s) visible)"
+else
+    warn "playerctl is missing: the media widget cannot read MPRIS players"
+fi
+if has mpc; then
+    ok "mpc is installed"
+else
+    warn "mpc is missing: the media widget cannot read MPD clients (MangoAMP)"
+fi
+if has pacman; then
+    for pkg in mpv-mpris mpd-mpris; do
+        if pacman -Q "$pkg" >/dev/null 2>&1; then
+            ok "$pkg is installed"
+        else
+            warn "$pkg is missing (run install.sh to add it)"
+        fi
+    done
+else
+    warn "pacman not found: cannot check mpv-mpris and mpd-mpris"
+fi
+
+# Daily tools.
+echo
+echo "Tools"
+for tool in python3 xdg-open checkupdates; do
+    if has "$tool"; then
+        ok "$tool is installed"
+    else
+        warn "$tool is missing"
+    fi
+done
+for tool in amriel-blur amriel-corners; do
+    if has "$tool" || [ -x "$HOME/.local/bin/$tool" ]; then
+        ok "$tool is ready"
+    else
+        warn "$tool is missing (run amriel-install or ./install.sh)"
+    fi
+done
+
+echo
+if [ "$FAILED" -gt 0 ]; then
+    echo "Result: $FAILED failed, $WARNED warnings"
+    exit 1
+fi
+if [ "$WARNED" -gt 0 ]; then
+    echo "Result: ready with $WARNED warnings"
+    exit 0
+fi
+echo "Result: all good"
+exit 0

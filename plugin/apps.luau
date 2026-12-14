@@ -219,7 +219,7 @@ local function render()
     end
   end
 
-  panel.render(ui.column({ gap = 6, padding = 14 }, {
+  panel.render(ui.column({ gap = 6, padding = 14, flexGrow = 1 }, {
     ui.label({ text = "Amriel", fontSize = 16, fontWeight = "bold", color = "primary" }),
     ui.input({
       key = "search",
@@ -248,7 +248,7 @@ local function render()
       ui.label({ text = tostring(count) .. " apps", fontSize = 11, color = "on_surface_variant" }),
     }),
 
-    ui.scroll({}, rows),
+    ui.scroll({ flexGrow = 1 }, rows),
 
     ui.row({ gap = 6 }, {
       ui.button({

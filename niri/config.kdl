@@ -129,6 +129,13 @@ layer-rule {
     }
 }
 
+// Blurred wallpaper behind the overview. Noctalia draws the backdrop from the
+// current wallpaper; Noctalia Settings > Backdrop sets blur and tint.
+layer-rule {
+    match namespace="^noctalia-backdrop$"
+    place-within-backdrop true
+}
+
 debug {
     honor-xdg-activation-with-invalid-serial
 }
@@ -145,6 +152,7 @@ binds {
     Mod+V           { spawn-sh "noctalia msg panel-toggle clipboard"; }
     Mod+Shift+T     { spawn-sh "noctalia msg theme-mode-toggle"; }
     Mod+Shift+S     { spawn-sh "noctalia msg panel-toggle amriel/amriel:settings"; }
+    Mod+Alt+Space   { spawn-sh "noctalia msg panel-toggle amriel/amriel:widgets"; }
     Mod+MouseRight  { spawn-sh "noctalia msg panel-toggle amriel/amriel:menu"; }
     Mod+Slash       { spawn-sh "noctalia msg panel-toggle amriel/amriel:keys"; }
     Alt+Tab         { spawn-sh "noctalia msg window-switcher hold"; }
@@ -196,8 +204,13 @@ binds {
     Mod+Tab         { spawn-sh "noctalia msg window-switcher hold"; }
     Mod+Minus       { set-column-width "-10%"; }
     Mod+Equal       { set-column-width "+10%"; }
+    Mod+Shift+V     { toggle-window-floating; }
 
-    // Overview and session
+    // Omarchy-style triggers: focus, idle, colour, power, night light
+    Mod+Shift+G     { spawn-sh "noctalia msg plugin amriel/amriel:focus all toggle"; }
+    Mod+Shift+I     { spawn-sh "noctalia msg caffeine-toggle"; }
+    Mod+Shift+C     { spawn-sh "noctalia msg color-pick"; }
+    Mod+Shift+P     { spawn-sh "noctalia msg power-cycle"; }
     Mod+Shift+N     { spawn-sh "noctalia msg nightlight-force-toggle"; }
     Mod+Alt+K       { spawn-sh "noctalia msg keyboard-layout-cycle"; }
     Mod+Shift+R     { spawn-sh "noctalia msg screenshot-annotate"; }
@@ -224,6 +237,11 @@ gestures {
         top-left
         top-right
     }
+}
+
+// Laptop lid: lock and suspend the same way Noctalia does.
+switch-events {
+    lid-close { spawn "noctalia" "msg" "session" "lock-and-suspend"; }
 }
 
 overview {

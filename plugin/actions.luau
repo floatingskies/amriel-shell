@@ -1,7 +1,9 @@
 -- Amriel quick actions for the Noctalia launcher.
--- Type /am and a word: settings, apps, keys, dark, blur, lock, shot, wifi.
+-- Type /am and a word: widgets, settings, apps, keys, dark, focus, caffeine, lock, shot, wifi.
 
 local actions = {
+  { id = "widgets", title = "Amriel Widget Shelf", glyph = "layout-dashboard",
+    run = { "noctalia", "msg", "panel-toggle", "amriel/amriel:widgets" } },
   { id = "settings", title = "Amriel Settings", glyph = "adjustments",
     run = { "noctalia", "msg", "panel-toggle", "amriel/amriel:settings" } },
   { id = "apps", title = "Amriel Apps", glyph = "apps",
@@ -12,6 +14,22 @@ local actions = {
     run = { "noctalia", "msg", "panel-toggle", "amriel/amriel:keys" } },
   { id = "dark", title = "Toggle dark and light", glyph = "contrast",
     run = { "noctalia", "msg", "theme-mode-toggle" } },
+  { id = "focus", title = "Focus timer start and pause", glyph = "flame",
+    run = { "noctalia", "msg", "plugin", "amriel/amriel:focus", "all", "toggle" } },
+  { id = "caffeine", title = "Caffeine on and off", glyph = "coffee",
+    run = { "noctalia", "msg", "caffeine-toggle" } },
+  { id = "color", title = "Pick a color from the screen", glyph = "color-picker",
+    run = { "noctalia", "msg", "color-pick" } },
+  { id = "doctor", title = "Amriel health check", glyph = "stethoscope", terminal = true,
+    command = "amriel-doctor; printf '\\nPress Enter to close...'; read -r _" },
+  { id = "bar", title = "Top bar on and off", glyph = "layout-navbar",
+    run = { "noctalia", "msg", "bar-toggle" } },
+  { id = "dock", title = "Dock on and off", glyph = "apps",
+    run = { "noctalia", "msg", "dock-toggle" } },
+  { id = "wallpaper-random", title = "Random wallpaper", glyph = "wallpaper",
+    run = { "noctalia", "msg", "wallpaper-random" } },
+  { id = "emoji", title = "Emoji picker", glyph = "mood-smile",
+    run = { "noctalia", "msg", "panel-open", "launcher", "/emoji" } },
   { id = "lock", title = "Lock the screen", glyph = "lock",
     run = { "noctalia", "msg", "session", "lock" } },
   { id = "shot", title = "Screenshot a region", glyph = "crop",
@@ -48,7 +66,11 @@ end
 function onActivate(id)
   for _, action in ipairs(actions) do
     if action.id == id then
-      noctalia.runAsync(action.run)
+      if action.terminal and action.command then
+        noctalia.runInTerminal(action.command)
+      else
+        noctalia.runAsync(action.run)
+      end
       return
     end
   end

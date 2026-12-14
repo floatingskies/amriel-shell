@@ -1,11 +1,11 @@
 id          = "amriel/amriel"
 name        = "Amriel"
-version     = "1.0.0"
+version     = "1.5.0"
 plugin_api  = 42
 author      = "float"
 license     = "MIT"
 icon        = "sparkles"
-description = "Amriel menu, settings panel and keybind cheatsheet, drawn by Noctalia itself."
+description = "Amriel menu, widget shelf, media widget, settings panel, keybind cheatsheet and fun bar widgets, drawn by Noctalia itself."
 tags        = ["desktop", "settings"]
 
 # Bar button on the left end of the bar.
@@ -17,6 +17,31 @@ entry = "button.luau"
 left   = "panel-toggle amriel/amriel:menu"
 right  = "panel-toggle amriel/amriel:settings"
 middle = "panel-toggle amriel/amriel:menu"
+
+# Focus timer: a 25/5 Pomodoro that lives on the bar.
+[[widget]]
+id    = "focus"
+entry = "focus.luau"
+
+# Network speed with a tiny live graph.
+[[widget]]
+id    = "net"
+entry = "net.luau"
+
+# Pending package updates, like the Omarchy updates module.
+[[widget]]
+id    = "updates"
+entry = "updates.luau"
+
+# A small friendly line that changes every day.
+[[widget]]
+id    = "spark"
+entry = "spark.luau"
+
+# Now playing from MPRIS, MPD and Noctalia's own media controls.
+[[widget]]
+id    = "media"
+entry = "media.luau"
 
 [[launcher_provider]]
 id                      = "actions"
@@ -30,32 +55,42 @@ id         = "apps"
 entry      = "apps.luau"
 width      = 470
 height     = "content"
-max_height = 680
+max_height = 600
 placement  = "floating"
 position   = "center"
 
+# max_height stays under a 720p screen, so the menu never runs off-screen.
 [[panel]]
-id        = "menu"
-entry     = "menu.luau"
-width      = 300
+id         = "menu"
+entry      = "menu.luau"
+width      = 470
 height     = "content"
 max_height = 620
 placement  = "floating"
 position   = "center"
 
 [[panel]]
-id        = "settings"
-entry     = "settings.luau"
-width      = 360
+id         = "widgets"
+entry      = "widgets.luau"
+width      = 470
 height     = "content"
-max_height = 780
+max_height = 620
 placement  = "floating"
 position   = "center"
 
 [[panel]]
-id        = "keys"
-entry     = "keys.luau"
-width     = 460
-height    = 540
-placement = "floating"
-position  = "center"
+id         = "settings"
+entry      = "settings.luau"
+width      = 390
+height     = "content"
+max_height = 620
+placement  = "floating"
+position   = "center"
+
+[[panel]]
+id         = "keys"
+entry      = "keys.luau"
+width      = 460
+height     = 540
+placement  = "floating"
+position   = "center"

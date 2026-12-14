@@ -3,8 +3,13 @@
 
 Usage: amriel-corners [square|small|default|round]
        amriel-corners --current
+       amriel-corners --list
+
+The niri config is checked with `niri validate` before it is replaced, and
+kept as it was if the check fails.
 """
 
+import os
 import pathlib
 import re
 import subprocess
@@ -23,19 +28,45 @@ PRESETS = {
 
 
 def msg(key, value):
-    subprocess.run(
-        ["noctalia", "msg", "config-set", key, str(value)],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    try:
+        subprocess.run(
+            ["noctalia", "msg", "config-set", key, str(value)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        pass
+
+
+def validate(path):
+    try:
+        result = subprocess.run(
+            ["niri", "validate", "-c", str(path)],
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError:
+        return True, ""
+    if result.returncode == 0:
+        return True, ""
+    lines = [line.strip() for line in (result.stderr or result.stdout or "").splitlines() if line.strip()]
+    for line in lines:
+        if "error" in line.lower():
+            return False, line
+    return False, lines[-1] if lines else "niri validate failed"
 
 
 def current():
-    result = subprocess.run(
-        ["noctalia", "msg", "config-get", "shell.corner_radius_scale"],
-        capture_output=True,
-        text=True,
-    )
+    try:
+        result = subprocess.run(
+            ["noctalia", "msg", "config-get", "shell.corner_radius_scale"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return "small"
     try:
         scale = float(result.stdout.strip().strip("'"))
     except ValueError:
@@ -47,11 +78,18 @@ def current():
 
 
 def main():
-    if len(sys.argv) > 1 and sys.argv[1] == "--current":
+    args = sys.argv[1:]
+    if args and args[0] == "--current":
         print(current())
         return 0
+    if args and args[0] == "--list":
+        print(" ".join(PRESETS))
+        return 0
+    if args and args[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
 
-    name = sys.argv[1] if len(sys.argv) > 1 else "small"
+    name = args[0] if args else "small"
     if name not in PRESETS:
         print(f"unknown preset: {name}. Use: {', '.join(PRESETS)}", file=sys.stderr)
         return 1
@@ -59,11 +97,42 @@ def main():
     preset = PRESETS[name]
     try:
         text = CONFIG.read_text()
-        text = re.sub(r"geometry-corner-radius \d+", f"geometry-corner-radius {preset['window']}", text)
-        CONFIG.write_text(text)
     except OSError as error:
         print(error, file=sys.stderr)
         return 1
+
+    new_text, count = re.subn(
+        r"geometry-corner-radius\s+\d+(?:\.\d+)?",
+        f"geometry-corner-radius {preset['window']}",
+        text,
+    )
+    if count == 0:
+        # No window radius yet: add it to the first window-rule, or append one.
+        if "window-rule {" in new_text:
+            new_text = new_text.replace(
+                "window-rule {",
+                f"window-rule {{\n    geometry-corner-radius {preset['window']}",
+                1,
+            )
+        else:
+            new_text = new_text.rstrip() + f"\n\nwindow-rule {{\n    geometry-corner-radius {preset['window']}\n}}\n"
+
+    candidate = CONFIG.with_name(CONFIG.name + ".amriel-check")
+    try:
+        candidate.write_text(new_text)
+        good, message = validate(candidate)
+        if not good:
+            print(f"config not changed: niri validate failed: {message}", file=sys.stderr)
+            return 1
+        os.replace(candidate, CONFIG)
+    except OSError as error:
+        print(error, file=sys.stderr)
+        return 1
+    finally:
+        try:
+            candidate.unlink()
+        except OSError:
+            pass
 
     msg("shell.corner_radius_scale", preset["scale"])
     msg("bar.main.capsule_radius", preset["capsule"])

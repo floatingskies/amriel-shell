@@ -1,0 +1,128 @@
+# Amriel shell changelog
+
+## 1.5.0
+
+### Changed
+
+- The Amriel menu has two small pages: **Quick actions** and **Controls**.
+  Quick actions holds the daily items (widgets, settings, keybinds, apps,
+  capture and session). Controls holds the switches, window actions and the
+  health check. This removes the long two-column wall of buttons.
+- The widget shelf uses one zone at a time. Start, Center and End are tabs with
+  live counts. Only the active zone is shown, so the panel is short and clear.
+
+### Added
+
+- **Add a widget** is a real button. It opens or hides the add list.
+- Click any row in the add list to put that widget in the active zone. The
+  small + button still works too.
+- **Reset widgets** restores Start, Center and End to the Amriel default. It
+  asks for a second click (Confirm reset) and has a Cancel button.
+- Each zone has an Add button and each widget shows a short description.
+- `noctalia msg plugin amriel/amriel:widgets all reset` resets the shelf from a
+  script.
+
+## 1.4.2
+
+### Fixed
+
+- The menu scrolls now. Its root column fills the panel, so the scroll area
+  has a real height. Before, the column grew past the panel and the wheel had
+  nothing to move.
+- The menu is 470 px wide, so labels like "Random wallpaper" are not cut.
+- The apps, keybinds, settings and widget panels use the same layout, so their
+  lists scroll too.
+- The installer now disables and enables the plugin. A plain enable kept the
+  old panel sizes from the previous manifest.
+
+## 1.4.1
+
+### Fixed
+
+- The media widget is visible on the bar even when nothing plays. It shows
+  "No media" instead of hiding.
+- The media widget reads MPRIS through `gdbus` when `playerctl` is not
+  installed. Spotify, mpv, browsers and other MPRIS players now appear without
+  extra packages.
+- The Amriel menu scrolls with the mouse wheel, so every group is reachable.
+- All panels fit a 1280x720 screen: menu, widgets and settings are capped at
+  620 px, apps at 600 px.
+
+## 1.4.0
+
+### Added
+
+- **Amriel Doctor** (`amriel-doctor`): checks the configs, plugin, running
+  shell, overview backdrop and media tools. Prints ok, warn or fail and exits
+  non-zero on a hard problem. Also in the Amriel menu and Amriel Settings.
+- **Saved focus timer**: the timer now survives a plugin reload and a shell
+  restart, and it notifies when a round ended while the shell was closed.
+- **Animations toggle** in Amriel Settings.
+- Menu items for top bar, dock, health check and random wallpaper.
+- Launcher `/am` actions for health check, top bar, dock and random wallpaper.
+- `--list` and `--help` on `amriel-blur` and `amriel-corners`.
+
+### Changed
+
+- Amriel Settings now uses tidy cards with icons, scrolls when needed, and can
+  run the health check.
+- Widget shelf marks the active zone and shows the number of widgets on the bar.
+- Keybinds panel shows friendly names for Noctalia and Amriel commands, with
+  key chips for faster reading.
+- Updates widget counts real package rows, shows `?` when a check fails, and
+  keeps the old count while it refreshes.
+
+### Fixed
+
+- **Stability**: `amriel-blur` and `amriel-corners` write atomically, check the
+  new config with `niri validate` first, and keep the old file if the check
+  fails.
+- Media controls now use MPD when the track comes from MPD, even if
+  `playerctl` is installed.
+- Amriel Settings re-reads its values when they change outside the panel.
+
+## 1.3.0
+
+### Added
+
+- **Widget shelf** (`Mod+Alt+Space`): add, remove, sort and move top bar widgets
+  between the Start, Center and End zones. Changes save at once.
+- **Focus timer** widget: 25/5 Pomodoro with progress bar, click to start or
+  pause, right click to reset, `Mod+Shift+G` to toggle.
+- **Updates** widget: counts pending package updates (checkupdates or pacman),
+  click to update, right click to check.
+- **Net speed** widget: live traffic graph from Noctalia system stats.
+- **Daily spark** widget: a small friendly line that changes each day, click to
+  copy, right click for another.
+- **Amriel Media** widget: reads now playing from MPRIS (Spotify, mpv, VLC,
+  browsers), MPD through `mpc` (MangoAMP and other MPD clients), and falls back
+  to Noctalia media controls. Click opens the control center, right click plays
+  or pauses, scroll changes track.
+- **Overview blur**: Noctalia backdrop layer with a blurred copy of the
+  wallpaper, placed in Niri's overview backdrop.
+- **One-line installer** for Arch and CachyOS. Installs missing packages,
+  media bridges and the shell files, with a backup of old files.
+- **Arch package**: `PKGBUILD` builds `amriel-shell` and installs
+  `amriel-install`. Versioning comes from the `VERSION` file.
+- Widget shelf catalog for built-in Noctalia widgets (battery, brightness,
+  caffeine, power profile, privacy, active window, spectrum, taskbar, tray,
+  clipboard, screenshot and more).
+- Launcher `/am` actions: widgets, focus, caffeine, color picker, emoji.
+- New Niri binds: `Mod+Alt+Space`, `Mod+Shift+G`, `Mod+Shift+I`,
+  `Mod+Shift+C`, `Mod+Shift+P`, `Mod+Shift+V`.
+- Laptop lid lock and suspend on `lid-close`.
+
+### Changed
+
+- Amriel menu is now two columns of grouped cards: Shelf, Search, Learn,
+  Capture, Triggers, Window, Session.
+- Amriel Settings has a Widgets button.
+- More control center shortcuts: caffeine.
+- Overview typing opens the launcher, and launching an app closes the overview.
+- Wallpaper changes use smooth fade, zoom and wipe transitions.
+- Default top bar shows the Focus timer, Updates and Net speed widgets.
+
+## 1.2.0
+
+- Amriel menu, widget shelf groundwork, settings panel, keybind cheatsheet.
+- Dock position and style, window controls in the menu and corner presets.
