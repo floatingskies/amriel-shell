@@ -15,25 +15,22 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
-NIRI_CONFIG = pathlib.Path.home() / ".config" / "niri" / "config.kdl"
 LOCATION_CACHE = pathlib.Path.home() / ".cache" / "noctalia" / "location.json"
 
-BLUR_START = "// amriel-blur-start"
-BLUR_END = "// amriel-blur-end"
-
-# Dual-Kawase blur presets. passes = quality, offset = radius (cheap), saturation = colour lift.
-PRESETS = {
-    "off": ("Off", "blur {\n    off\n}", "solid"),
-    "soft": ("Soft", "blur {\n    passes 3\n    offset 2.0\n    noise 0.02\n    saturation 1.1\n}", "soft"),
-    "glass": ("Glass", "blur {\n    passes 3\n    offset 4.0\n    noise 0.03\n    saturation 1.25\n}", "glass"),
-    "liquid": ("Liquid glass", "blur {\n    passes 4\n    offset 6.0\n    noise 0.04\n    saturation 1.35\n}", "glass"),
-}
-PRESET_KEYS = list(PRESETS)
+# Blur presets live in amriel-blur. This app only names them and calls it.
+PRESETS = [("off", "Off"), ("soft", "Soft"), ("glass", "Glass"), ("liquid", "Liquid glass")]
+PRESET_KEYS = [key for key, _ in PRESETS]
 
 PALETTES = [
     ("Wallpaper, muted", ["wallpaper", "muted"]),
     ("Wallpaper, vivid", ["wallpaper", "m3-content"]),
     ("Amriel palette", ["custom", "Amriel"]),
+    ("Noctalia", ["builtin", "Noctalia"]),
+    ("Catppuccin", ["builtin", "Catppuccin"]),
+    ("Nord", ["builtin", "Nord"]),
+    ("Tokyo Night", ["builtin", "Tokyo-Night"]),
+    ("Gruvbox", ["builtin", "Gruvbox"]),
+    ("Rosé Pine", ["builtin", "Rosé Pine"]),
 ]
 
 
@@ -79,32 +76,19 @@ def cfg_float(key, default=0.0):
         return default
 
 
-def write_blur(key):
-    block = "\n".join([BLUR_START, PRESETS[key][1], BLUR_END])
-    try:
-        text = NIRI_CONFIG.read_text()
-    except OSError:
-        return False
-    if BLUR_START in text and BLUR_END in text:
-        before = text.split(BLUR_START)[0]
-        after = text.split(BLUR_END, 1)[1]
-        text = before + block + after
-    else:
-        text = text.rstrip() + "\n\n" + block + "\n"
-    NIRI_CONFIG.write_text(text)
-    return True
-
-
 def current_preset():
+    result = noctalia_blur(["--current"])
+    name = result.strip()
+    return name if name in PRESET_KEYS else "glass"
+
+
+def noctalia_blur(args):
     try:
-        text = NIRI_CONFIG.read_text()
-    except OSError:
-        return "glass"
-    block = text.split(BLUR_START)[-1].split(BLUR_END)[0] if BLUR_START in text else ""
-    for key, (_, body, _) in PRESETS.items():
-        if body.split("\n", 1)[1].strip() in block:
-            return key
-    return "glass"
+        return subprocess.run(
+            ["amriel-blur", *args], capture_output=True, text=True, timeout=5
+        ).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
 
 
 class AmrielSettings(Gtk.Application):
@@ -224,10 +208,10 @@ class Window(Gtk.ApplicationWindow):
             )
         )
 
-        current = msg_out("color-scheme-get").strip("'").split()
+        current = msg_out("color-scheme-get").strip("'").lower()
         selected = 0
         for index, (_, args) in enumerate(PALETTES):
-            if args[-1] in current:
+            if " ".join(args).lower() in current:
                 selected = index
         card.append(
             self.row(
@@ -359,7 +343,7 @@ class Window(Gtk.ApplicationWindow):
             self.row(
                 "Blur preset",
                 self.dropdown(
-                    [PRESETS[key][0] for key in PRESET_KEYS],
+                    [label for _, label in PRESETS],
                     PRESET_KEYS.index(current_preset()),
                     self.on_preset,
                 ),
@@ -457,11 +441,9 @@ class Window(Gtk.ApplicationWindow):
 
     def on_preset(self, widget, _param):
         key = PRESET_KEYS[widget.get_selected()]
-        name, _, transparency = PRESETS[key]
-        write_blur(key)
-        # config-set needs a quoted TOML string here.
-        cfg_set("shell.panel.transparency_mode", f'"{transparency}"')
-        self.say(f"Blur: {name}. Niri reloads the config by itself.")
+        label = dict(PRESETS)[key]
+        noctalia_blur([key])
+        self.say(f"Blur: {label}. Niri reloads the config by itself.")
 
 
 if __name__ == "__main__":

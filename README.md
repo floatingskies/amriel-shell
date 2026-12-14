@@ -13,6 +13,7 @@ a dark mauve setup, a light lavender setup, and a Niri bar layout.
 | `settings/amriel-settings` | GTK4 settings app for the bar, dock, colours and blur |
 | `settings/amriel-menu` | Right-click menu for the desktop (`Mod+MouseRight`) |
 | `settings/amriel-blur` | Command line blur preset switch |
+| `settings/amriel-keys` | Keybind cheatsheet, read from the niri config |
 | `screenshots/` | The three reference pictures |
 | `install.sh` | Copies the files into `~/.config` and backs up old ones |
 
@@ -58,6 +59,13 @@ It closes on Escape or on a click outside.
 
 Niri cannot put a menu on the bare desktop by itself, so the menu opens as a small
 floating window near the center of the screen.
+
+## Cheatsheet and palettes
+
+- `Mod+Slash` opens **Amriel Keys**. It lists every bind from `niri/config.kdl`.
+- Amriel Settings also offers the built-in Noctalia palettes: Noctalia,
+  Catppuccin, Nord, Tokyo Night, Gruvbox and Rosé Pine, next to the wallpaper
+  palettes and the Amriel palette.
 
 ## Comfort
 
@@ -128,6 +136,7 @@ in `noctalia/config.toml`.
 | `Mod+Shift+T` | Toggle dark and light palette |
 | `Mod+Shift+S` | Amriel Settings app |
 | `Mod+MouseRight` | Desktop menu (settings, wallpaper, blur, session) |
+| `Mod+Slash` | Keybind cheatsheet |
 | `Mod+Shift+N` | Night light on and off |
 | `Mod+Alt+K` | Next keyboard layout |
 | `Print` | Screenshot the screen |

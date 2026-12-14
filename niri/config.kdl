@@ -88,6 +88,13 @@ window-rule {
 }
 
 window-rule {
+    match title="Amriel Keys"
+    open-floating true
+    default-column-width { fixed 660; }
+    default-window-height { fixed 800; }
+}
+
+window-rule {
     match title="Amriel Menu"
     open-floating true
     default-column-width { fixed 380; }
@@ -134,6 +141,7 @@ binds {
     Mod+Shift+T     { spawn-sh "noctalia msg theme-mode-toggle"; }
     Mod+Shift+S     { spawn "amriel-settings"; }
     Mod+MouseRight  { spawn "amriel-menu"; }
+    Mod+Slash       { spawn "amriel-keys"; }
     Alt+Tab         { spawn-sh "noctalia msg window-switcher hold"; }
     Alt+Shift+Tab   { spawn-sh "noctalia msg window-switcher hold reverse"; }
 

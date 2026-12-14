@@ -2,6 +2,7 @@
 """Amriel Blur: apply a blur preset and reload niri.
 
 Usage: amriel-blur [off|soft|glass|liquid]
+       amriel-blur --current   print the preset in the config
 """
 
 import pathlib
@@ -20,7 +21,27 @@ PRESETS = {
 }
 
 
+def current():
+    """Return the preset name that the niri config holds now."""
+    try:
+        text = CONFIG.read_text()
+    except OSError:
+        return "glass"
+    if START not in text or END not in text:
+        return "glass"
+    block = text.split(START, 1)[1].split(END, 1)[0]
+    for key, (body, _) in PRESETS.items():
+        # Compare the settings lines, not the "blur {" wrapper.
+        if body.split("\n", 1)[1].strip() in block:
+            return key
+    return "glass"
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--current":
+        print(current())
+        return 0
+
     name = sys.argv[1] if len(sys.argv) > 1 else "glass"
     if name not in PRESETS:
         print(f"unknown preset: {name}. Use: {', '.join(PRESETS)}", file=sys.stderr)

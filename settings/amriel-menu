@@ -9,6 +9,7 @@ import subprocess
 import gi
 
 gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk
 
 CSS = """
@@ -71,6 +72,7 @@ class AmrielMenu(Gtk.Application):
         box.append(title)
 
         self.entry(box, "Amriel Settings", lambda: run(["amriel-settings"]))
+        self.entry(box, "Keybinds", lambda: run(["amriel-keys"]))
         self.entry(box, "Noctalia Settings", lambda: noctalia("settings-toggle"))
         box.append(Gtk.Separator())
 
@@ -95,7 +97,8 @@ class AmrielMenu(Gtk.Application):
         self.window.add_controller(key)
 
     def entry(self, box, label, action):
-        button = Gtk.Button(label=label, xalign=0)
+        button = Gtk.Button(label=label)
+        button.set_halign(Gtk.Align.FILL)
         button.add_css_class("amm-button")
         button.add_css_class("flat")
         button.connect("clicked", self.on_entry, action)

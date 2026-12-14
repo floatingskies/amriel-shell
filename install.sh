@@ -23,8 +23,9 @@ install_file "$ROOT/niri/config.kdl"                      "$HOME/.config/niri/co
 install_file "$ROOT/settings/amriel-settings"             "$HOME/.local/bin/amriel-settings"
 install_file "$ROOT/settings/amriel-menu"                 "$HOME/.local/bin/amriel-menu"
 install_file "$ROOT/settings/amriel-blur"                 "$HOME/.local/bin/amriel-blur"
+install_file "$ROOT/settings/amriel-keys"                 "$HOME/.local/bin/amriel-keys"
 install_file "$ROOT/settings/amriel-settings.desktop"     "$HOME/.local/share/applications/amriel-settings.desktop"
-chmod +x "$HOME/.local/bin/amriel-settings" "$HOME/.local/bin/amriel-menu" "$HOME/.local/bin/amriel-blur"
+chmod +x "$HOME/.local/bin/amriel-settings" "$HOME/.local/bin/amriel-menu" "$HOME/.local/bin/amriel-blur" "$HOME/.local/bin/amriel-keys"
 
 echo
 echo "Backup: $BACKUP"
