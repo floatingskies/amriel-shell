@@ -53,6 +53,15 @@ function onOpen(context)
     }),
 
     ui.column({ gap = 2 }, {
+      heading("Window"),
+      item("Maximize", "maximize", "niri msg action maximize-window-to-edges"),
+      item("Fullscreen", "arrows-maximize", "niri msg action fullscreen-window"),
+      item("Float or tile", "app-window", "niri msg action toggle-window-floating"),
+      item("Next window", "layout-grid", "noctalia msg window-switcher hold"),
+      item("Close window", "x", "niri msg action close-window"),
+    }),
+
+    ui.column({ gap = 2 }, {
       heading("Capture"),
       item("Screenshot area", "crop", "noctalia msg screenshot-annotate"),
       item("Screenshot screen", "screenshot", "noctalia msg screenshot-fullscreen"),

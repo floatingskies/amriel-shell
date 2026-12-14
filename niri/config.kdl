@@ -191,7 +191,9 @@ binds {
     Mod+Period      { expel-window-from-column; }
     Mod+R           { switch-preset-column-width; }
     Mod+F           { maximize-column; }
+    Mod+M           { maximize-window-to-edges; }
     Mod+Shift+F     { fullscreen-window; }
+    Mod+Tab         { spawn-sh "noctalia msg window-switcher hold"; }
     Mod+Minus       { set-column-width "-10%"; }
     Mod+Equal       { set-column-width "+10%"; }
 

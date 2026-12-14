@@ -30,6 +30,9 @@ local barOpacity = num("bar.main.background_opacity", 0.85)
 local dockSize = num("dock.icon_size", 42)
 local dockOpacity = num("dock.background_opacity", 0.82)
 local dockOn = noctalia.getSetting("dock.enabled") ~= false
+local dockPositions = { "bottom", "top", "left", "right" }
+local dockPosition = tostring(noctalia.getSetting("dock.position") or "bottom")
+local dockStyle = noctalia.getSetting("dock.auto_hide") == true and "dynamic" or "full"
 local nightOn = noctalia.getSetting("nightlight.enabled") == true
 local lightMode = noctalia.getSetting("theme.mode") == "light"
 
@@ -77,6 +80,15 @@ end
 
 local render
 
+function dockPosition_index()
+  for index, name in ipairs(dockPositions) do
+    if name == dockPosition then
+      return index - 1
+    end
+  end
+  return 0
+end
+
 function onLightToggle(value)
   lightMode = truthy(value)
   msg("theme-mode-set", lightMode and "light" or "dark")
@@ -95,14 +107,22 @@ function onPalette(value)
 end
 
 function onBarHeight(value)
-  thickness = tonumber(value) or thickness
+  local next = tonumber(value)
+  if next == nil or math.floor(next) == math.floor(thickness) then
+    return
+  end
+  thickness = next
   msg("config-set", "bar.main.thickness", tostring(math.floor(thickness)))
   status = "Bar height: " .. math.floor(thickness) .. " px"
   render()
 end
 
 function onBarOpacity(value)
-  barOpacity = (tonumber(value) or barOpacity * 100) / 100
+  local next = tonumber(value)
+  if next == nil or math.floor(next) == math.floor(barOpacity * 100) then
+    return
+  end
+  barOpacity = next / 100
   msg("config-set", "bar.main.background_opacity", string.format("%.2f", barOpacity))
   status = "Bar background: " .. math.floor(barOpacity * 100) .. "%"
   render()
@@ -116,16 +136,51 @@ function onDockToggle(value)
 end
 
 function onDockSize(value)
-  dockSize = tonumber(value) or dockSize
+  local next = tonumber(value)
+  if next == nil or math.floor(next) == math.floor(dockSize) then
+    return
+  end
+  dockSize = next
   msg("config-set", "dock.icon_size", tostring(math.floor(dockSize)))
   status = "Dock icon size: " .. math.floor(dockSize) .. " px"
   render()
 end
 
 function onDockOpacity(value)
-  dockOpacity = (tonumber(value) or dockOpacity * 100) / 100
+  local next = tonumber(value)
+  if next == nil or math.floor(next) == math.floor(dockOpacity * 100) then
+    return
+  end
+  dockOpacity = next / 100
   msg("config-set", "dock.background_opacity", string.format("%.2f", dockOpacity))
   status = "Dock background: " .. math.floor(dockOpacity * 100) .. "%"
+  render()
+end
+
+function onDockPosition(value)
+  local index = (tonumber(value) or 0) + 1
+  local position = dockPositions[index]
+  if position and position ~= dockPosition then
+    dockPosition = position
+    msg("config-set", "dock.position", '"' .. position .. '"')
+    msg("dock-reload")
+    status = "Dock position: " .. position
+  end
+  render()
+end
+
+function onDockStyle(value)
+  local index = (tonumber(value) or 0) + 1
+  local next = index == 2 and "dynamic" or "full"
+  if next == dockStyle then
+    return
+  end
+  dockStyle = next
+  local auto = dockStyle == "dynamic"
+  msg("config-set", "dock.auto_hide", auto and "true" or "false")
+  msg("config-set", "dock.reserve_space", auto and "false" or "true")
+  msg("dock-reload")
+  status = "Dock style: " .. dockStyle
   render()
 end
 
@@ -204,6 +259,16 @@ render = function()
     control("Show dock", ui.toggle({
       checked = dockOn,
       onChange = "onDockToggle",
+    })),
+    control("Position", ui.select({
+      options = { "Bottom", "Top", "Left", "Right" },
+      selectedIndex = dockPosition_index(),
+      onChange = "onDockPosition",
+    })),
+    control("Style", ui.select({
+      options = { "Full", "Dynamic" },
+      selectedIndex = dockStyle == "dynamic" and 1 or 0,
+      onChange = "onDockStyle",
     })),
     control("Icon size", ui.slider({
       min = 28, max = 64, step = 2, value = dockSize,
@@ -292,6 +357,8 @@ function onIpc(event, payload)
       onBarHeight = onBarHeight,
       onBarOpacity = onBarOpacity,
       onDockToggle = onDockToggle,
+      onDockPosition = onDockPosition,
+      onDockStyle = onDockStyle,
       onDockSize = onDockSize,
       onDockOpacity = onDockOpacity,
       onBlur = onBlur,

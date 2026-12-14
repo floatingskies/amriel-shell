@@ -107,7 +107,7 @@ noctalia msg plugin amriel/amriel:settings all apply "onDockToggle false"
 
 | Key | Action |
 | --- | --- |
-| `Mod+Space` | Amriel app menu |
+| `Mod+Space` | Amriel menu |
 | `Mod+D` | Noctalia launcher |
 | `Mod+S` | Control center |
 | `Mod+V` | Clipboard |
@@ -126,6 +126,10 @@ noctalia msg plugin amriel/amriel:settings all apply "onDockToggle false"
 | `Mod+Print` | Screenshot the window |
 | `Mod+Return` | Terminal (Alacritty) |
 | `Mod+Q` | Close window |
+| `Mod+M` | Maximize the window to the screen edges |
+| `Mod+F` | Maximize the column |
+| `Mod+Shift+F` | Fullscreen the window |
+| `Mod+Tab`, `Alt+Tab` | Window switcher (bring a window back) |
 | `Mod+O` | Overview |
 
 ## Keyboard
@@ -160,6 +164,26 @@ saturation, so the glass keeps the wallpaper colours bright.
 Hot corners (top-left and top-right) open the overview, over a dark backdrop.
 Niri 26.04 cannot blur the overview backdrop itself; the blur settings apply to
 windows and layer surfaces only.
+
+## Window controls
+
+Niri draws no titlebar, and it has no minimize. Apps that draw their own
+titlebar (Firefox, Nautilus and most GTK apps) keep their buttons.
+
+The Amriel menu has a Window group for the focused window: Maximize,
+Fullscreen, Float or tile, Next window, and Close window.
+
+Running apps stay in the dock. Click one there to bring its window back, or use
+`Mod+Tab` / `Alt+Tab` to pick it from the Noctalia window switcher.
+
+## Dock
+
+The Settings panel has a Dock group:
+
+- Position: bottom, top, left or right.
+- Style: Full keeps the dock in place; Dynamic hides it until you point at the
+  screen edge.
+- Show dock, icon size and background, as before.
 
 ## Weather
 
