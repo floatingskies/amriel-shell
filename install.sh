@@ -2,7 +2,7 @@
 # Amriel shell installer and updater for Arch Linux and CachyOS.
 #
 # One line:
-#   curl -fsSL https://raw.githubusercontent.com/floatingskies/amriel-shell/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/floatingskies/amriel-shell/master/install.sh | bash
 #
 # From a checkout:
 #   ./install.sh                  install shell files and missing packages
@@ -14,7 +14,7 @@ set -euo pipefail
 
 REPO_OWNER="floatingskies"
 REPO_NAME="amriel-shell"
-REPO_BRANCH="${AMRIEL_BRANCH:-main}"
+REPO_BRANCH="${AMRIEL_BRANCH:-master}"
 REPO_URL="${AMRIEL_REPO:-https://github.com/${REPO_OWNER}/${REPO_NAME}.git}"
 RAW_VERSION_URL="https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${REPO_BRANCH}/VERSION"
 INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/amriel-shell"

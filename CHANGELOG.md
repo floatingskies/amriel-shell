@@ -1,5 +1,27 @@
 # Amriel shell changelog
 
+## 1.6.1
+
+### Fixed
+
+- The reset warning in the widget shelf shows only after you click **Reset
+  widgets**. Opening the panel, closing it, or changing the bar clears that
+  state, so an old question cannot appear again.
+- The one-line install no longer gives 404. It used the `main` branch, but the
+  repo uses `master`. The README link and the installer default now say
+  `master`.
+
+## 1.6.0
+
+### Added
+
+- The widget shelf has drag and drop. Grab the grip on a widget row and drop it
+  between two rows to change its place.
+- Drop a widget on the Start, Center or End button below the list to move it to
+  that zone.
+- The arrow buttons still sort widgets, so keyboard and click users keep a way
+  to move a widget.
+
 ## 1.5.0
 
 ### Changed

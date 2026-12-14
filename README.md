@@ -27,7 +27,7 @@ theme-aware controls, so there is no GTK app and no extra window toolkit.
 ### One line (Arch and CachyOS)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/floatingskies/amriel-shell/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/floatingskies/amriel-shell/master/install.sh | bash
 ```
 
 The installer finds Arch or CachyOS, adds missing packages with pacman, copies
@@ -113,8 +113,11 @@ widgets that are not on the bar yet. Click any row to add it to the active
 zone. The **Add a widget** button opens or hides that list.
 
 - The bar has three zones: Start, Center and End. Each zone shows its widgets.
+- Drag the grip on a row to move that widget. Drop it between two rows to set
+  its place, or drop it on one of the three zone buttons below the list to move
+  it to Start, Center or End.
 - Press **+** on a zone, then pick a widget from the list to add it there.
-- Use the arrows to sort a widget inside its zone.
+- Use the arrows to sort a widget inside its zone if you do not want to drag.
 - Use the swap button to move a widget to the next zone.
 - Use the trash button to remove a widget from the bar.
 - **Reset widgets** brings back the Amriel default layout. It asks for a second

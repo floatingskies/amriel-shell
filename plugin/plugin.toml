@@ -1,6 +1,6 @@
 id          = "amriel/amriel"
 name        = "Amriel"
-version     = "1.5.0"
+version     = "1.6.1"
 plugin_api  = 42
 author      = "float"
 license     = "MIT"

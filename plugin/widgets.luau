@@ -5,6 +5,9 @@
 local ZONES = { "start", "center", "end" }
 local ZONE_LABEL = { start = "Start", center = "Center", ["end"] = "End" }
 
+-- One drag type for every widget on the shelf. A drop carries the widget name.
+local DRAG_TYPE = "amriel-widget"
+
 -- Names match [widget.<name>] in config.toml or a bare type name.
 local CATALOG = {
   { name = "amriel", label = "Amriel", glyph = "sparkles", desc = "Menu button" },
@@ -149,6 +152,44 @@ local function add(name)
   render()
 end
 
+local function drop(payload, value)
+  -- value looks like "before|start|clock" or "zone|end|".
+  local place, zone, anchor = string.match(value, "^(%a+)|(%a+)|(.*)$")
+  if not place or not zone or not lanes[zone] then
+    return
+  end
+  local from_zone, from_index = find(payload)
+  if not from_zone then
+    return
+  end
+  if from_zone == zone and place == "before" and anchor == payload then
+    return
+  end
+  table.remove(lanes[from_zone], from_index)
+  local list = lanes[zone]
+  local target = #list + 1
+  if place == "before" then
+    for index, item in ipairs(list) do
+      if item == anchor then
+        target = index
+        break
+      end
+    end
+  end
+  table.insert(list, target, payload)
+  if from_zone ~= zone then
+    save(from_zone)
+  end
+  save(zone)
+  activeZone = zone
+  status = entry_for(payload).label
+    .. (from_zone == zone
+      and (" moved to position " .. tostring(target))
+      or (" moved to " .. ZONE_LABEL[zone] .. ", position " .. tostring(target)))
+  resetArmed = false
+  render()
+end
+
 local function move_zone(name)
   local zone, index = find(name)
   if not zone then
@@ -208,9 +249,157 @@ local function zone_tabs()
   return ui.row({ gap = 6, align = "center" }, buttons)
 end
 
-local function zone_card(zone)
+local function widget_row(zone, index, name)
+  local entry = entry_for(name)
+  local last = #lanes[zone]
+  return ui.row({ key = zone .. "-" .. name, gap = 4, align = "center" }, {
+    ui.dragSource({
+      key = "grip-" .. zone .. "-" .. name,
+      dragType = DRAG_TYPE,
+      payload = name,
+      previewAncestor = 1,
+      liftFromLayout = true,
+      width = 24,
+      height = 28,
+      align = "center",
+      justify = "center",
+      tooltip = "Drag to reorder, or drop on another zone",
+    }, {
+      ui.glyph({ name = "grip-vertical", size = 15, color = "on_surface_variant" }),
+    }),
+    ui.glyph({ name = entry.glyph, size = 15, color = "primary" }),
+    ui.column({ gap = 0, flexGrow = 1 }, {
+      ui.label({ text = entry.label, maxLines = 1 }),
+      ui.label({ text = entry.desc, fontSize = 10, color = "on_surface_variant", maxLines = 1 }),
+    }),
+    ui.button({
+      key = "up-" .. zone .. "-" .. name,
+      glyph = "arrow-up",
+      controlSize = "sm",
+      variant = "ghost",
+      enabled = index > 1,
+      tooltip = "Move left",
+      onClick = function()
+        move(zone, index, -1)
+      end,
+    }),
+    ui.button({
+      key = "down-" .. zone .. "-" .. name,
+      glyph = "arrow-down",
+      controlSize = "sm",
+      variant = "ghost",
+      enabled = index < last,
+      tooltip = "Move right",
+      onClick = function()
+        move(zone, index, 1)
+      end,
+    }),
+    ui.button({
+      key = "zone-" .. zone .. "-" .. name,
+      glyph = "switch-horizontal",
+      controlSize = "sm",
+      variant = "ghost",
+      tooltip = "Move to the next zone",
+      onClick = function()
+        move_zone(name)
+      end,
+    }),
+    ui.button({
+      key = "remove-" .. zone .. "-" .. name,
+      glyph = "trash",
+      controlSize = "sm",
+      variant = "ghost",
+      tooltip = "Remove from the bar",
+      onClick = function()
+        remove(name)
+      end,
+    }),
+  })
+end
+
+-- A thin line between rows. It grows while a widget is over it.
+local function insert_zone(zone, place, anchor)
+  return ui.dropZone({
+    key = "gap-" .. zone .. "-" .. place .. "-" .. (anchor ~= "" and anchor or "tail"),
+    accepts = { DRAG_TYPE },
+    value = place .. "|" .. zone .. "|" .. anchor,
+    onDrop = drop,
+    height = 4,
+    expandOnDrag = true,
+    hitSlop = 18,
+    fill = "primary/0.15",
+    radius = 2,
+  })
+end
+
+local function zone_list(zone)
   local list = lanes[zone]
-  local rows = {
+  local items = {}
+  for index, name in ipairs(list) do
+    table.insert(items, insert_zone(zone, "before", name))
+    table.insert(items, widget_row(zone, index, name))
+  end
+  if #list > 0 then
+    table.insert(items, insert_zone(zone, "end", ""))
+  else
+    table.insert(items, ui.label({
+      text = "This zone is empty. Drop a widget here, or press Add.",
+      fontSize = 11,
+      color = "on_surface_variant",
+    }))
+  end
+  return ui.dropZone({
+    key = "list-" .. zone,
+    accepts = { DRAG_TYPE },
+    value = "zone|" .. zone .. "|",
+    onDrop = drop,
+    direction = "column",
+    gap = 4,
+    minHeight = 44,
+    paddingV = 2,
+  }, items)
+end
+
+local function zone_targets()
+  local items = {
+    ui.label({ text = "Drop on a zone:", fontSize = 10, color = "on_surface_variant" }),
+  }
+  for _, zone in ipairs(ZONES) do
+    table.insert(items, ui.dropZone({
+      key = "dropzone-" .. zone,
+      accepts = { DRAG_TYPE },
+      value = "zone|" .. zone .. "|",
+      onDrop = drop,
+      direction = "column",
+      align = "center",
+      justify = "center",
+      flexGrow = 1,
+      minHeight = 26,
+      paddingV = 4,
+      radius = 8,
+      fill = "surface_container_high",
+    }, {
+      ui.label({
+        text = ZONE_LABEL[zone] .. "  " .. tostring(#lanes[zone]),
+        fontSize = 11,
+        textAlign = "center",
+        color = activeZone == zone and "primary" or "on_surface",
+        fontWeight = "bold",
+      }),
+    }))
+  end
+  return ui.row({ gap = 6, align = "center" }, items)
+end
+
+local function zone_card(zone)
+  return ui.column({
+    gap = 6,
+    padding = 10,
+    fill = "surface_container",
+    radius = 10,
+    border = "primary",
+    borderWidth = 1,
+  }, {
     ui.row({ gap = 8, align = "center" }, {
       ui.glyph({
         name = zone == "start" and "align-left" or (zone == "center" and "align-center" or "align-right"),
@@ -218,7 +407,7 @@ local function zone_card(zone)
         color = "primary",
       }),
       ui.label({ text = ZONE_LABEL[zone], fontWeight = "bold", flexGrow = 1 }),
-      ui.label({ text = tostring(#list) .. " here", fontSize = 11, color = "on_surface_variant" }),
+      ui.label({ text = tostring(#lanes[zone]) .. " here", fontSize = 11, color = "on_surface_variant" }),
       ui.button({
         key = "add-here-" .. zone,
         text = "Add",
@@ -233,77 +422,9 @@ local function zone_card(zone)
         end,
       }),
     }),
-  }
-
-  if #list == 0 then
-    table.insert(rows, ui.label({
-      text = "This zone is empty. Use Add or the list above.",
-      fontSize = 11,
-      color = "on_surface_variant",
-    }))
-  end
-
-  for index, name in ipairs(list) do
-    local entry = entry_for(name)
-    table.insert(rows, ui.row({ key = zone .. "-" .. name, gap = 4, align = "center" }, {
-      ui.glyph({ name = entry.glyph, size = 15, color = "primary" }),
-      ui.column({ gap = 0, flexGrow = 1 }, {
-        ui.label({ text = entry.label, maxLines = 1 }),
-        ui.label({ text = entry.desc, fontSize = 10, color = "on_surface_variant", maxLines = 1 }),
-      }),
-      ui.button({
-        key = "up-" .. zone .. "-" .. name,
-        glyph = "arrow-up",
-        controlSize = "sm",
-        variant = "ghost",
-        enabled = index > 1,
-        tooltip = "Move left",
-        onClick = function()
-          move(zone, index, -1)
-        end,
-      }),
-      ui.button({
-        key = "down-" .. zone .. "-" .. name,
-        glyph = "arrow-down",
-        controlSize = "sm",
-        variant = "ghost",
-        enabled = index < #list,
-        tooltip = "Move right",
-        onClick = function()
-          move(zone, index, 1)
-        end,
-      }),
-      ui.button({
-        key = "zone-" .. zone .. "-" .. name,
-        glyph = "switch-horizontal",
-        controlSize = "sm",
-        variant = "ghost",
-        tooltip = "Move to the next zone",
-        onClick = function()
-          move_zone(name)
-        end,
-      }),
-      ui.button({
-        key = "remove-" .. zone .. "-" .. name,
-        glyph = "trash",
-        controlSize = "sm",
-        variant = "ghost",
-        tooltip = "Remove from the bar",
-        onClick = function()
-          remove(name)
-        end,
-      }),
-    }))
-  end
-
-  return ui.column({
-    gap = 4,
-    padding = 10,
-    fill = "surface_container",
-    radius = 10,
-    border = "primary",
-    borderWidth = 1,
-  }, rows)
+    zone_list(zone),
+    zone_targets(),
+  })
 end
 
 local function available_rows()
@@ -407,6 +528,13 @@ local function add_section()
   return ui.column({ gap = 6 }, rows)
 end
 
+local function reset_prompt()
+  if not resetArmed then
+    return ""
+  end
+  return "Reset puts every widget back in its default zone. Click Confirm reset or Cancel."
+end
+
 local function footer()
   local items = {}
   if resetArmed then
@@ -441,7 +569,7 @@ local function footer()
       tooltip = "Restore Start, Center and End to the Amriel default",
       onClick = function()
         resetArmed = true
-        status = "Reset puts every widget back in its default zone. Click Confirm reset."
+        status = ""
         render()
       end,
     }))
@@ -472,12 +600,14 @@ local function footer()
 end
 
 function render()
+  local prompt = reset_prompt()
+  local note = prompt ~= "" and prompt or status
   panel.render(ui.column({ gap = 10, padding = 14, flexGrow = 1 }, {
     ui.row({ gap = 10, align = "center" }, {
       ui.column({ gap = 0, flexGrow = 1 }, {
         ui.label({ text = "Widget shelf", fontSize = 17, fontWeight = "bold", color = "primary" }),
         ui.label({
-          text = "Pick a zone, add widgets, then sort them.",
+          text = "Drag the grip to move a widget. The arrows still work.",
           fontSize = 11,
           color = "on_surface_variant",
         }),
@@ -497,9 +627,9 @@ function render()
     zone_tabs(),
 
     ui.label({
-      text = status ~= "" and status or "Changes apply at once. Noctalia keeps them.",
+      text = note ~= "" and note or "Changes apply at once. Noctalia keeps them.",
       fontSize = 11,
-      color = status ~= "" and "primary" or "on_surface_variant",
+      color = note ~= "" and "primary" or "on_surface_variant",
     }),
 
     ui.scroll({ gap = 10, flexGrow = 1 }, {
@@ -519,8 +649,15 @@ function onOpen(context)
   render()
 end
 
+function onClose()
+  resetArmed = false
+  status = ""
+end
+
 function onConfigChanged()
   load()
+  -- A saved change closes any open reset question, so it never shows by itself.
+  resetArmed = false
   render()
 end
 
