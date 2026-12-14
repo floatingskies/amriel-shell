@@ -3,6 +3,11 @@
 
 spawn-at-startup "noctalia"
 
+// Make the Amriel apps visible to Noctalia and to niri spawns.
+environment {
+    PATH "/home/float/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/bin"
+}
+
 input {
     keyboard {
         xkb {
@@ -83,22 +88,8 @@ hotkey-overlay {
 
 // Rounded windows, plus a floating Noctalia settings window.
 window-rule {
-    geometry-corner-radius 18
+    geometry-corner-radius 4
     clip-to-geometry true
-}
-
-window-rule {
-    match title="Amriel Keys"
-    open-floating true
-    default-column-width { fixed 660; }
-    default-window-height { fixed 800; }
-}
-
-window-rule {
-    match title="Amriel Menu"
-    open-floating true
-    default-column-width { fixed 380; }
-    default-window-height { fixed 500; }
 }
 
 window-rule {
@@ -114,6 +105,19 @@ layer-rule {
     background-effect {
         blur true
         xray false
+        noise 0.03
+        saturation 1.25
+    }
+}
+
+// Amriel's own plugin panels and menu.
+layer-rule {
+    match namespace="^noctalia-plugin:amriel/amriel:"
+    background-effect {
+        blur true
+        xray false
+        noise 0.03
+        saturation 1.25
     }
 }
 
@@ -131,7 +135,8 @@ debug {
 
 binds {
     // Shell
-    Mod+Space       { spawn-sh "noctalia msg panel-toggle launcher"; }
+    Mod+Space       { spawn-sh "noctalia msg panel-toggle amriel/amriel:menu"; }
+    Mod+D           { spawn-sh "noctalia msg panel-toggle launcher"; }
     Mod+S           { spawn-sh "noctalia msg panel-toggle control-center"; }
     Mod+Shift+Comma { spawn-sh "noctalia msg settings-toggle"; }
     Mod+Shift+W     { spawn-sh "noctalia msg panel-toggle wallpaper"; }
@@ -139,9 +144,9 @@ binds {
     Mod+Shift+Q     { spawn-sh "noctalia msg panel-toggle session"; }
     Mod+V           { spawn-sh "noctalia msg panel-toggle clipboard"; }
     Mod+Shift+T     { spawn-sh "noctalia msg theme-mode-toggle"; }
-    Mod+Shift+S     { spawn "amriel-settings"; }
-    Mod+MouseRight  { spawn "amriel-menu"; }
-    Mod+Slash       { spawn "amriel-keys"; }
+    Mod+Shift+S     { spawn-sh "noctalia msg panel-toggle amriel/amriel:settings"; }
+    Mod+MouseRight  { spawn-sh "noctalia msg panel-toggle amriel/amriel:menu"; }
+    Mod+Slash       { spawn-sh "noctalia msg panel-toggle amriel/amriel:keys"; }
     Alt+Tab         { spawn-sh "noctalia msg window-switcher hold"; }
     Alt+Shift+Tab   { spawn-sh "noctalia msg window-switcher hold reverse"; }
 
@@ -193,6 +198,7 @@ binds {
     // Overview and session
     Mod+Shift+N     { spawn-sh "noctalia msg nightlight-force-toggle"; }
     Mod+Alt+K       { spawn-sh "noctalia msg keyboard-layout-cycle"; }
+    Mod+Shift+R     { spawn-sh "noctalia msg screenshot-annotate"; }
     Print           { screenshot-screen; }
     Mod+Print       { screenshot-window; }
 
@@ -209,3 +215,16 @@ blur {
     saturation 1.25
 }
 // amriel-blur-end
+
+// Hot corners open the overview, which shows the workspaces over the backdrop.
+gestures {
+    hot-corners {
+        top-left
+        top-right
+    }
+}
+
+overview {
+    zoom 0.5
+    backdrop-color "#17131cc0"
+}

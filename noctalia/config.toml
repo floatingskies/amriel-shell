@@ -5,7 +5,7 @@
 #   noctalia msg settings-toggle
 
 [shell]
-corner_radius_scale          = 1.05   # soft, organic rounding
+corner_radius_scale          = 0.25   # small corners; amriel-corners changes this
 font_family                  = "Noto Sans"
 time_format                  = "{:%H:%M}"
 date_format                  = "%a %d %b"
@@ -86,14 +86,14 @@ shadow             = false
 auto_hide          = false
 reserve_space      = true
 
-start  = ["weather", "media", "sysmon-temp", "sysmon-cpu"]
+start  = ["amriel", "weather", "media", "sysmon-temp", "sysmon-cpu"]
 center = ["workspaces"]
 end    = ["tray", "network", "bluetooth", "volume", "keyboard_layout", "clock", "theme_mode", "notifications", "session"]
 
 # Pill-shaped widgets, like the reference shots.
 capsule                = true
 capsule_fill           = "surface_container"
-capsule_radius         = 12.0      # matches the dock rounding
+capsule_radius         = 4.0       # small, utilitarian pills
 capsule_opacity        = 0.9
 capsule_border         = "outline_variant"
 capsule_border_width   = 1.0
@@ -106,6 +106,10 @@ font_weight            = 500
 left   = "panel-toggle launcher"
 right  = "panel-toggle control-center"
 middle = "none"
+
+# Amriel button on the left end. The plugin draws it and owns its gestures.
+[widget.amriel]
+type = "amriel/amriel:button"
 
 [widget.weather]
 type = "weather"
@@ -155,7 +159,7 @@ cross_axis_padding  = 8
 item_spacing        = 8
 background_opacity  = 0.82
 compositor_blur     = true
-radius              = 22
+radius              = 6
 margin_edge         = 8
 shadow              = true
 show_running        = true
@@ -238,7 +242,11 @@ transition          = ["fade"]
 transition_duration = 1200
 
 [system.monitor]
-enabled = true
+enabled             = true
+cpu_poll_seconds    = 3.0
+memory_poll_seconds = 3.0
+network_poll_seconds = 5.0
+disk_poll_seconds   = 30.0
 
 [idle.behavior.lock]
 timeout = 600

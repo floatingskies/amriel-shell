@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Amriel Corners: one switch for every rounded corner in the shell.
+
+Usage: amriel-corners [square|small|default|round]
+       amriel-corners --current
+"""
+
+import pathlib
+import re
+import subprocess
+import sys
+
+CONFIG = pathlib.Path.home() / ".config" / "niri" / "config.kdl"
+
+# window: niri window radius, scale: Noctalia corner scale,
+# capsule and dock: Noctalia radii.
+PRESETS = {
+    "square": {"window": 0, "scale": 0.0, "capsule": 0, "dock": 0},
+    "small": {"window": 4, "scale": 0.25, "capsule": 4, "dock": 6},
+    "default": {"window": 18, "scale": 1.0, "capsule": 12, "dock": 22},
+    "round": {"window": 26, "scale": 1.4, "capsule": 18, "dock": 30},
+}
+
+
+def msg(key, value):
+    subprocess.run(
+        ["noctalia", "msg", "config-set", key, str(value)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def current():
+    result = subprocess.run(
+        ["noctalia", "msg", "config-get", "shell.corner_radius_scale"],
+        capture_output=True,
+        text=True,
+    )
+    try:
+        scale = float(result.stdout.strip().strip("'"))
+    except ValueError:
+        return "small"
+    for name, preset in PRESETS.items():
+        if abs(preset["scale"] - scale) < 0.01:
+            return name
+    return "small"
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--current":
+        print(current())
+        return 0
+
+    name = sys.argv[1] if len(sys.argv) > 1 else "small"
+    if name not in PRESETS:
+        print(f"unknown preset: {name}. Use: {', '.join(PRESETS)}", file=sys.stderr)
+        return 1
+
+    preset = PRESETS[name]
+    try:
+        text = CONFIG.read_text()
+        text = re.sub(r"geometry-corner-radius \d+", f"geometry-corner-radius {preset['window']}", text)
+        CONFIG.write_text(text)
+    except OSError as error:
+        print(error, file=sys.stderr)
+        return 1
+
+    msg("shell.corner_radius_scale", preset["scale"])
+    msg("bar.main.capsule_radius", preset["capsule"])
+    msg("dock.radius", preset["dock"])
+    print(f"corners: {name}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -20,14 +20,24 @@ install_file() {
 install_file "$ROOT/noctalia/config.toml"                 "$HOME/.config/noctalia/config.toml"
 install_file "$ROOT/noctalia/palettes/Amriel.json"        "$HOME/.config/noctalia/palettes/Amriel.json"
 install_file "$ROOT/niri/config.kdl"                      "$HOME/.config/niri/config.kdl"
-install_file "$ROOT/settings/amriel-settings"             "$HOME/.local/bin/amriel-settings"
-install_file "$ROOT/settings/amriel-menu"                 "$HOME/.local/bin/amriel-menu"
 install_file "$ROOT/settings/amriel-blur"                 "$HOME/.local/bin/amriel-blur"
-install_file "$ROOT/settings/amriel-keys"                 "$HOME/.local/bin/amriel-keys"
-install_file "$ROOT/settings/amriel-settings.desktop"     "$HOME/.local/share/applications/amriel-settings.desktop"
-chmod +x "$HOME/.local/bin/amriel-settings" "$HOME/.local/bin/amriel-menu" "$HOME/.local/bin/amriel-blur" "$HOME/.local/bin/amriel-keys"
+install_file "$ROOT/settings/amriel-corners"              "$HOME/.local/bin/amriel-corners"
+
+# The plugin is a normal local Noctalia plugin.
+mkdir -p "$HOME/.local/share/noctalia/plugins/amriel"
+for file in "$ROOT"/plugin/*; do
+    install_file "$file" "$HOME/.local/share/noctalia/plugins/amriel/$(basename "$file")"
+done
+# Fresh timestamps, so Noctalia's file watcher reloads the plugin.
+touch "$HOME/.local/share/noctalia/plugins/amriel/"*
+chmod +x "$HOME/.local/bin/amriel-blur" "$HOME/.local/bin/amriel-corners"
+
+# Enable the plugin if Noctalia is running.
+if command -v noctalia >/dev/null 2>&1; then
+    noctalia msg plugins enable amriel/amriel >/dev/null 2>&1 || true
+fi
 
 echo
 echo "Backup: $BACKUP"
 echo "Check the config: noctalia config validate"
-echo "Start Noctalia:   noctalia"
+echo "Enable the plugin: noctalia msg plugins enable amriel/amriel"

@@ -1,0 +1,61 @@
+id          = "amriel/amriel"
+name        = "Amriel"
+version     = "1.0.0"
+plugin_api  = 42
+author      = "float"
+license     = "MIT"
+icon        = "sparkles"
+description = "Amriel menu, settings panel and keybind cheatsheet, drawn by Noctalia itself."
+tags        = ["desktop", "settings"]
+
+# Bar button on the left end of the bar.
+[[widget]]
+id    = "button"
+entry = "button.luau"
+
+[widget.actions]
+left   = "panel-toggle amriel/amriel:menu"
+right  = "panel-toggle amriel/amriel:settings"
+middle = "panel-toggle amriel/amriel:menu"
+
+[[launcher_provider]]
+id                      = "actions"
+entry                   = "actions.luau"
+prefix                  = "am"
+glyph                   = "sparkles"
+include_in_global_search = false
+
+[[panel]]
+id         = "apps"
+entry      = "apps.luau"
+width      = 470
+height     = "content"
+max_height = 680
+placement  = "floating"
+position   = "center"
+
+[[panel]]
+id        = "menu"
+entry     = "menu.luau"
+width      = 300
+height     = "content"
+max_height = 620
+placement  = "floating"
+position   = "center"
+
+[[panel]]
+id        = "settings"
+entry     = "settings.luau"
+width      = 360
+height     = "content"
+max_height = 780
+placement  = "floating"
+position   = "center"
+
+[[panel]]
+id        = "keys"
+entry     = "keys.luau"
+width     = 460
+height    = 540
+placement = "floating"
+position  = "center"
