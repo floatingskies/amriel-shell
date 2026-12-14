@@ -1,0 +1,251 @@
+# Amriel shell — Noctalia configuration
+# Target: Noctalia v5 (TOML). Copy to ~/.config/noctalia/config.toml
+# Colours come from palettes/Amriel.json (theme.source = "custom").
+# Change mode dark/light in Settings -> Appearance, or with:
+#   noctalia msg settings-toggle
+
+[shell]
+corner_radius_scale          = 1.05   # soft, organic rounding
+font_family                  = "Noto Sans"
+time_format                  = "{:%H:%M}"
+date_format                  = "%a %d %b"
+settings_show_advanced       = true
+circular_avatar              = true
+clipboard_enabled            = true
+screen_time_colorize_icons   = true
+polkit_agent                 = true
+
+[shell.animation]
+enabled = true
+speed   = 0.9    # gentle, natural motion
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.38    # soft shadow, no hard edges
+
+[shell.panel]
+transparency_mode        = "glass"    # milky glass over the blurred wallpaper
+borders                  = true
+border_color             = "outline_variant"
+border_width             = 1.0
+shadow                   = true
+launcher_placement       = "floating"
+clipboard_placement      = "floating"
+control_center_placement = "attached"
+wallpaper_placement      = "attached"
+session_placement        = "attached"
+launcher_position        = "center"
+clipboard_position       = "center"
+
+[shell.launcher]
+layout          = "full"
+width           = 760
+search_position = "top"
+default_view    = "recent"
+show_icons      = true
+compact         = false
+
+[shell.window_switcher]
+style        = "carousel"
+show_caption = true
+
+[theme]
+mode            = "dark"            # dark | light | auto
+source          = "wallpaper"       # colours come from the wallpaper
+wallpaper_scheme = "muted"          # soft, natural colours from the picture
+# To use the hand-made palette instead, set source = "custom" and
+# custom_palette = "Amriel" (file: ~/.config/noctalia/palettes/Amriel.json).
+pure_black_dark = false
+
+[backdrop]
+enabled        = false   # keep the wallpaper sharp
+
+[wallpaper]
+enabled             = true
+fill_mode           = "crop"
+directory           = ""           # empty = ~/Pictures
+transition_on_startup = true
+
+[wallpaper.default]
+path = ""                          # set your own wallpaper in the wallpaper picker
+
+[wallpaper.automation]
+enabled = false
+
+[bar.main]
+position           = "top"
+thickness          = 36
+background_opacity = 0.85
+compositor_blur    = true
+radius             = 0             # full-width bar, square edges
+margin_ends        = 0             # bar touches both screen ends
+margin_edge        = 0             # bar touches the screen edge
+padding            = 14
+widget_spacing     = 8
+shadow             = false
+auto_hide          = false
+reserve_space      = true
+
+start  = ["weather", "media", "sysmon-temp", "sysmon-cpu"]
+center = ["workspaces"]
+end    = ["tray", "network", "bluetooth", "volume", "keyboard_layout", "clock", "theme_mode", "notifications", "session"]
+
+# Pill-shaped widgets, like the reference shots.
+capsule                = true
+capsule_fill           = "surface_container"
+capsule_radius         = 12.0      # matches the dock rounding
+capsule_opacity        = 0.9
+capsule_border         = "outline_variant"
+capsule_border_width   = 1.0
+hover_highlight        = true
+show_tooltip           = true
+font_weight            = 500
+
+# Clicking the empty bar area opens the launcher.
+[bar.main.dead_zone.actions]
+left   = "panel-toggle launcher"
+right  = "panel-toggle control-center"
+middle = "none"
+
+[widget.weather]
+type = "weather"
+
+[widget.media]
+type = "media"
+
+[widget.workspaces]
+type = "workspaces"
+
+[widget.sysmon-temp]
+type          = "sysmon"
+stat          = "cpu_temp"
+visualization = "none"
+
+[widget.sysmon-cpu]
+type          = "sysmon"
+stat          = "cpu_usage"
+visualization = "none"
+
+[widget.clock]
+type        = "clock"
+format      = "{:%H:%M}"
+font_weight = 600
+
+# Sun/moon button. Click it to switch the Amriel palette between dark and light.
+[widget.theme_mode]
+type = "theme_mode"
+
+# Shows BR or US. Left click cycles the layout, like Alt+Shift does.
+[widget.keyboard_layout]
+type                    = "keyboard_layout"
+display                 = "short"       # BR, US
+show_glyph              = false
+show_label              = true
+hide_when_single_layout = false
+
+[widget.keyboard_layout.actions]
+left = "keyboard-layout-cycle"
+
+[dock]
+enabled             = true
+position            = "bottom"
+icon_size           = 42
+main_axis_padding   = 16
+cross_axis_padding  = 8
+item_spacing        = 8
+background_opacity  = 0.82
+compositor_blur     = true
+radius              = 22
+margin_edge         = 8
+shadow              = true
+show_running        = true
+auto_hide           = false
+reserve_space       = true
+active_scale        = 1.0
+inactive_scale      = 0.9
+magnification       = true
+magnification_scale = 1.3
+inactive_opacity    = 0.9
+show_dots           = true
+launcher_position   = "start"
+launcher_icon       = "grid-dots"
+pinned              = ["firefox", "org.gnome.Nautilus", "Alacritty"]
+
+[control_center]
+show_avatar_border = true
+
+[control_center.media]
+show_visualizer = true
+
+[[control_center.shortcuts]]
+type = "wifi"
+
+[[control_center.shortcuts]]
+type = "bluetooth"
+
+[[control_center.shortcuts]]
+type = "nightlight"
+
+[[control_center.shortcuts]]
+type = "wallpaper"
+
+[[control_center.shortcuts]]
+type = "screen_recorder"
+
+[[control_center.shortcuts]]
+type = "session"
+
+[weather]
+enabled         = true
+refresh_minutes = 30
+unit            = "metric"          # metric = Celsius, imperial = Fahrenheit
+effects         = true
+
+[location]
+auto_locate = true                 # replace with address = "City, CC" if you prefer
+
+[audio]
+spectrum_frame_rate = 60
+enable_overdrive    = false
+
+[nightlight]
+enabled          = true
+force            = false
+temperature_day  = 6500
+temperature_night = 3800
+
+[osd]
+position           = "top_right"
+orientation        = "vertical"
+hide_delay_ms      = 1600
+background_opacity = 0.95
+border             = true
+border_color       = "outline_variant"
+border_width       = 1
+
+[notification]
+background_opacity = 0.95
+border             = true
+border_color       = "outline_variant"
+border_width       = 1
+
+[lockscreen]
+enabled             = true
+blurred_desktop     = true
+blur_intensity      = 0.55
+tint_intensity      = 0.35
+transition          = ["fade"]
+transition_duration = 1200
+
+[system.monitor]
+enabled = true
+
+[idle.behavior.lock]
+timeout = 600
+action  = "lock"
+enabled = true
+
+[idle.behavior.screen-off]
+timeout = 660
+action  = "screen_off"
+enabled = true
