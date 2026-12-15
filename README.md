@@ -23,6 +23,11 @@ a dark mauve setup, a light lavender setup, and a Niri bar layout.
 The shell UI is a Noctalia plugin written in Luau. Noctalia draws it with its own
 theme-aware controls, so there is no GTK app and no extra window toolkit.
 
+Amriel is not the stock Noctalia setup. None of the default layout is used:
+`noctalia/config.toml` replaces it, and the `amriel/amriel` plugin draws the
+menu, the widget shelf, the settings panel and the bar widgets. Noctalia stays
+underneath only for the bar, notifications, lock screen and wallpaper.
+
 ## Install
 
 ### One line (Arch and CachyOS)
