@@ -25,6 +25,7 @@ options=(!strip)
 package() {
     install -d "$pkgdir/usr/share/amriel-shell"
     cp -a "$startdir/plugin" "$startdir/noctalia" "$startdir/niri" "$startdir/settings" \
+        "$startdir/backgrounds" \
         "$startdir/README.md" "$startdir/CHANGELOG.md" "$startdir/VERSION" "$startdir/LICENSE" \
         "$startdir/install.sh" "$startdir/PKGBUILD" "$pkgdir/usr/share/amriel-shell/"
     install -Dm755 "$startdir/install.sh" "$pkgdir/usr/bin/amriel-install"

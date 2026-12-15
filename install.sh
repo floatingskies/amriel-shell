@@ -44,8 +44,9 @@ Options:
   --dry-run           Print what would happen, change nothing
   -h, --help          Show this help
 
-Files are copied to ~/.config/noctalia, ~/.config/niri, ~/.local/bin and
-~/.local/share/noctalia/plugins/amriel. Old files go to ~/.dotfiles-backup.
+Files are copied to ~/.config/noctalia, ~/.config/niri, ~/.local/bin,
+~/.local/share/amriel/wallpapers and ~/.local/share/noctalia/plugins/amriel.
+Old files go to ~/.dotfiles-backup.
 EOF
 }
 
@@ -239,6 +240,13 @@ install_file "$ROOT/niri/config.kdl"                      "$HOME/.config/niri/co
 install_file "$ROOT/settings/amriel-blur"                 "$HOME/.local/bin/amriel-blur"
 install_file "$ROOT/settings/amriel-corners"              "$HOME/.local/bin/amriel-corners"
 install_file "$ROOT/settings/amriel-doctor"               "$HOME/.local/bin/amriel-doctor"
+
+# Wallpapers that [wallpaper] in noctalia/config.toml points to.
+WALL_DIR="$HOME/.local/share/amriel/wallpapers"
+mkdir -p "$WALL_DIR"
+for file in "$ROOT"/backgrounds/*; do
+    install_file "$file" "$WALL_DIR/$(basename "$file")"
+done
 
 # The plugin is a normal local Noctalia plugin.
 mkdir -p "$HOME/.local/share/noctalia/plugins/amriel"

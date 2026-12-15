@@ -70,13 +70,14 @@ tint_intensity = 0.35
 [wallpaper]
 enabled             = true
 fill_mode           = "crop"
-directory           = ""           # empty = ~/Pictures
+# The Amriel wallpapers. install.sh copies them here from backgrounds/.
+directory           = "~/.local/share/amriel/wallpapers"
 transition_on_startup = true
 transition          = ["fade", "zoom", "wipe"]
 transition_duration = 900
 
 [wallpaper.default]
-path = ""                          # set your own wallpaper in the wallpaper picker
+path = "~/.local/share/amriel/wallpapers/Rain-Summer-Fox.jpeg"
 
 [wallpaper.automation]
 enabled = false

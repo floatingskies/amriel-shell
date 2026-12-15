@@ -1,5 +1,15 @@
 # Amriel shell changelog
 
+## 1.7.0
+
+### Added
+
+- Five wallpapers ship with the shell, in `backgrounds/`. The installer copies
+  them to `~/.local/share/amriel/wallpapers` and sets that folder as the folder
+  the wallpaper picker reads.
+- `Rain-Summer-Fox.jpeg` is the default wallpaper, so a new install starts
+  with an Amriel picture and the palette follows it.
+
 ## 1.6.1
 
 ### Fixed

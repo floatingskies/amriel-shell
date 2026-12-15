@@ -14,6 +14,7 @@ a dark mauve setup, a light lavender setup, and a Niri bar layout.
 | `settings/amriel-blur` | Command line blur preset switch, used by the settings panel |
 | `settings/amriel-corners` | Corner preset switch for the whole shell |
 | `settings/amriel-doctor` | Health check for configs, plugin, overview blur and media |
+| `backgrounds/` | Five fox wallpapers, installed as the shell wallpapers |
 | `screenshots/` | The three reference pictures |
 | `install.sh` | One-line installer: packages, files, backup, reload. Works from a checkout, a pipe or the package |
 | `PKGBUILD` | Arch and CachyOS package recipe for `amriel-shell` |
@@ -48,8 +49,14 @@ noctalia config validate
 niri validate
 ```
 
-Then log in to Niri, or run `noctalia` in your session. Pick a wallpaper in the
-wallpaper picker. No wallpaper ships with this repo.
+Then log in to Niri, or run `noctalia` in your session.
+
+### Wallpapers
+
+The installer copies the five pictures in `backgrounds/` to
+`~/.local/share/amriel/wallpapers`, and sets that folder as the picker folder.
+`Rain-Summer-Fox.jpeg` is the default wallpaper. Pick another picture in the
+wallpaper picker to change it.
 
 ### Package
 
