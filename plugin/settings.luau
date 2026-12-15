@@ -52,6 +52,7 @@ local dockDots = true
 local dockRunning = true
 local dockMagnify = true
 local nightTemp = 3800
+local aeroOn = false
 local wallpapers = {}
 local wallpaperIndex = 0
 local currentWallpaper = ""
@@ -74,6 +75,7 @@ local palettes = {
   { label = "Nord", command = { "builtin", "Nord" } },
   { label = "Tokyo Night", command = { "builtin", "Tokyo-Night" } },
   { label = "Gruvbox", command = { "builtin", "Gruvbox" } },
+  { label = "Aero palette", command = { "custom", "Aero" } },
 }
 local paletteIndex = 0
 
@@ -129,6 +131,12 @@ local function palette_index()
   local source = tostring(noctalia.getSetting("theme.source") or "wallpaper")
   local scheme = tostring(noctalia.getSetting("theme.wallpaper_scheme") or "muted")
   if source == "custom" then
+    local custom = tostring(noctalia.getSetting("theme.custom_palette") or "Amriel")
+    for index, entry in ipairs(palettes) do
+      if entry.command[1] == "custom" and entry.command[2] == custom then
+        return index - 1
+      end
+    end
     return 3
   end
   if source == "builtin" then
@@ -147,6 +155,11 @@ local function palette_index()
     return 2
   end
   return 0
+end
+
+local function aero_state()
+  local text = noctalia.readFile(noctalia.expandPath("~/.local/state/amriel/aero"))
+  return type(text) == "string" and text:match("on") ~= nil
 end
 
 local load_wallpapers
@@ -169,6 +182,7 @@ local function refresh()
   dockRunning = noctalia.getSetting("dock.show_running") ~= false
   dockMagnify = noctalia.getSetting("dock.magnification") ~= false
   nightTemp = num("nightlight.temperature_night", 3800)
+  aeroOn = aero_state()
   paletteIndex = palette_index()
   load_wallpapers()
 end
@@ -256,6 +270,13 @@ function onPalette(value)
     msg("color-scheme-set", entry.command[1], entry.command[2])
     status = "Palette: " .. entry.label
   end
+  render()
+end
+
+function onAero(value)
+  aeroOn = truthy(value)
+  cmd(tool("amriel-aero"), aeroOn and "on" or "off")
+  status = "Aero mode: " .. (aeroOn and "on" or "off") .. " (applying...)"
   render()
 end
 
@@ -482,6 +503,11 @@ render = function()
         checked = animationOn,
         onChange = "onAnimations",
       })),
+      control("Aero mode", ui.toggle({
+        checked = aeroOn,
+        onChange = "onAero",
+      })),
+      note("Frutiger Aero: glass, sky-blue palette, diinki-aero theme, icons and wallpaper."),
     }),
 
     card("Wallpaper", "wallpaper", (function()
@@ -663,6 +689,7 @@ function onIpc(event, payload)
     local handlers = {
       onLightToggle = onLightToggle,
       onPalette = onPalette,
+      onAero = onAero,
       onWallpaper = onWallpaper,
       onBarHeight = onBarHeight,
       onBarOpacity = onBarOpacity,

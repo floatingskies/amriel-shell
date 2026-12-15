@@ -166,7 +166,7 @@ for tool in python3 xdg-open checkupdates; do
         warn "$tool is missing"
     fi
 done
-for tool in amriel-blur amriel-corners; do
+for tool in amriel-blur amriel-corners amriel-aero; do
     if has "$tool" || [ -x "$HOME/.local/bin/$tool" ]; then
         ok "$tool is ready"
     else

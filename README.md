@@ -9,10 +9,12 @@ a dark mauve setup, a light lavender setup, and a Niri bar layout.
 | --- | --- |
 | `noctalia/config.toml` | Bar, dock, control center, OSD, lock screen and comfort settings |
 | `noctalia/palettes/Amriel.json` | Optional palette with dark and light variants, plus terminal colors |
+| `noctalia/palettes/Aero.json` | Sky-blue Frutiger Aero palette used by Aero mode |
 | `plugin/` | Noctalia plugin: bar button, menu, widget shelf, settings panel, keybind cheatsheet and fun bar widgets |
 | `niri/config.kdl` | Niri config: keybinds, window rules, Dual-Kawase blur, BR-ABNT2 keyboard |
 | `settings/amriel-blur` | Command line blur preset switch, used by the settings panel |
 | `settings/amriel-corners` | Corner preset switch for the whole shell |
+| `settings/amriel-aero` | Aero mode: Frutiger Aero (Windows 7/Vista) glass look, on and off |
 | `settings/amriel-doctor` | Health check for configs, plugin, overview blur and media |
 | `backgrounds/` | Five fox wallpapers, installed as the shell wallpapers |
 | `screenshots/` | The three reference pictures |
@@ -62,6 +64,38 @@ The installer copies the five pictures in `backgrounds/` to
 `~/.local/share/amriel/wallpapers`, and sets that folder as the picker folder.
 `Rain-Summer-Fox.jpeg` is the default wallpaper. Pick another picture in the
 wallpaper picker to change it.
+
+### Aero mode
+
+Aero mode changes the shell to a Frutiger Aero look, in the style of Windows 7
+and Vista. Turn it on or off in **Amriel Settings → Appearance → Aero mode**,
+in **Amriel menu → Controls → Tools → Aero mode on and off**, or in the
+launcher with `/am aero`. From a terminal:
+
+```sh
+amriel-aero on        # switch to Aero mode
+amriel-aero off       # put the previous look back
+amriel-aero toggle    # switch between the two
+amriel-aero --current # print on or off
+```
+
+Aero mode uses the free assets of [diinki/diinki-aero](https://github.com/diinki/diinki-aero)
+(MIT license). On the first turn-on it downloads the repo once into
+`~/.local/share/amriel/aero-src`, then copies:
+
+- the **Diinki Aero** GTK theme to `~/.themes/diinki-aero`
+- the **Crystal Diinki** icon theme to `~/.local/share/icons`
+
+The Aero wallpaper is `Aero-Fox.jpeg` from `backgrounds/`. The installer copies
+it to `~/.local/share/amriel/wallpapers`, and Aero mode sets it with
+`noctalia msg wallpaper-set`.
+
+The script sets the Aero palette, light mode, glass panels, a floating glass
+bar and dock with cyan edges, the liquid blur preset, rounder Niri windows and
+cyan window borders. It also sets the GTK and icon themes with `gsettings`.
+Before it changes anything it saves the current Noctalia, Niri, wallpaper and
+GTK values to `~/.local/state/amriel/aero.json`. `amriel-aero off` puts all of
+them back. Open new app windows to see the GTK theme and icons.
 
 ### Package
 

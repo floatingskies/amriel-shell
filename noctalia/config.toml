@@ -2,6 +2,7 @@
 # Target: Noctalia v5 (TOML). Copy to ~/.config/noctalia/config.toml
 # Colours follow the wallpaper (theme.source = "wallpaper"). The hand-made
 # palette lives in palettes/Amriel.json and is one click away in Amriel Settings.
+# Aero mode uses palettes/Aero.json and puts the old values back when it turns off.
 # Change mode dark/light in Settings -> Appearance, or with:
 #   noctalia msg settings-toggle
 #

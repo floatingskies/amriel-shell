@@ -239,11 +239,15 @@ ensure_packages
 BACKUP="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 
 install_file "$ROOT/noctalia/config.toml"                 "$HOME/.config/noctalia/config.toml"
-install_file "$ROOT/noctalia/palettes/Amriel.json"        "$HOME/.config/noctalia/palettes/Amriel.json"
+for file in "$ROOT"/noctalia/palettes/*; do
+    [ -f "$file" ] || continue
+    install_file "$file" "$HOME/.config/noctalia/palettes/$(basename "$file")"
+done
 install_file "$ROOT/niri/config.kdl"                      "$HOME/.config/niri/config.kdl"
 install_file "$ROOT/settings/amriel-blur"                 "$HOME/.local/bin/amriel-blur"
 install_file "$ROOT/settings/amriel-corners"              "$HOME/.local/bin/amriel-corners"
 install_file "$ROOT/settings/amriel-doctor"               "$HOME/.local/bin/amriel-doctor"
+install_file "$ROOT/settings/amriel-aero"                 "$HOME/.local/bin/amriel-aero"
 
 # Wallpapers that [wallpaper] in noctalia/config.toml points to.
 WALL_DIR="$HOME/.local/share/amriel/wallpapers"
@@ -270,7 +274,7 @@ fi
 if [ "$DRY_RUN" = 0 ]; then
     # Fresh timestamps, so Noctalia's file watcher reloads the plugin.
     find "$PLUGIN_DEST" -type f -exec touch {} +
-    chmod +x "$HOME/.local/bin/amriel-blur" "$HOME/.local/bin/amriel-corners" "$HOME/.local/bin/amriel-doctor"
+    chmod +x "$HOME/.local/bin/amriel-blur" "$HOME/.local/bin/amriel-corners" "$HOME/.local/bin/amriel-doctor" "$HOME/.local/bin/amriel-aero"
 fi
 
 # Reload a running Noctalia instance.

@@ -1,5 +1,31 @@
 # Amriel shell changelog
 
+## 1.9.0
+
+### Added
+
+- **Aero mode** (`amriel-aero on|off|toggle|--current`): a Frutiger Aero look in
+  the style of Windows 7 and Vista. It uses the assets of
+  [diinki/diinki-aero](https://github.com/diinki/diinki-aero): the Diinki Aero
+  GTK theme and the Crystal Diinki icon theme, downloaded once and kept in
+  `~/.local/share/amriel/aero-src`.
+- The Aero wallpaper is `backgrounds/Aero-Fox.jpeg`, installed to
+  `~/.local/share/amriel/wallpapers` like the other Amriel wallpapers.
+- Aero styling: sky-blue `Aero` palette, light mode, glass panels, a floating
+  glass bar and dock with cyan edges, liquid blur, rounder Niri windows and
+  cyan window borders.
+- Aero mode toggle in **Amriel Settings → Appearance**, in the Amriel menu
+  Tools group and in the `/am` launcher actions.
+- `amriel-aero off` restores the saved Noctalia, Niri, wallpaper and GTK values,
+  so the previous look comes back exactly.
+- The installer copies every palette in `noctalia/palettes/` and the
+  `amriel-aero` helper.
+
+### Fixed
+
+- Launcher `/am` actions for blur, corners and Aero mode find the helper in
+  `~/.local/bin` even when `PATH` does not include it.
+
 ## 1.8.0
 
 ### Added

@@ -100,6 +100,7 @@ local function controls_page()
     { "Weather", "cloud-sun", "noctalia msg panel-toggle control-center weather" },
     { "Caffeine", "coffee", "noctalia msg caffeine-toggle" },
     { "Focus timer", "flame", "noctalia msg plugin amriel/amriel:focus all toggle" },
+    { "Aero mode on and off", "droplet", "$HOME/.local/bin/amriel-aero toggle" },
     { "Color picker", "color-picker", "noctalia msg color-pick" },
     { "Clipboard", "clipboard", "noctalia msg panel-toggle clipboard" },
     { "Random wallpaper", "wallpaper", "noctalia msg wallpaper-random" },

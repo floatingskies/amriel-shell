@@ -1,6 +1,11 @@
 -- Amriel quick actions for the Noctalia launcher.
 -- Type /am and a word: widgets, settings, apps, keys, dark, focus, caffeine, lock, shot, wifi.
 
+-- Run an Amriel helper from ~/.local/bin even when PATH does not include it.
+local function local_tool(name, argument)
+  return { "sh", "-c", 'a="$HOME/.local/bin/' .. name .. '"; [ -x "$a" ] || a=' .. name .. '; exec "$a" ' .. argument }
+end
+
 local actions = {
   { id = "widgets", title = "Amriel Widget Shelf", glyph = "layout-dashboard",
     run = { "noctalia", "msg", "panel-toggle", "amriel/amriel:widgets" } },
@@ -35,19 +40,21 @@ local actions = {
   { id = "shot", title = "Screenshot a region", glyph = "crop",
     run = { "noctalia", "msg", "screenshot-annotate" } },
   { id = "blur-off", title = "Blur: off", glyph = "blur-off",
-    run = { "amriel-blur", "off" } },
+    run = local_tool("amriel-blur", "off") },
   { id = "blur-soft", title = "Blur: soft", glyph = "blur",
-    run = { "amriel-blur", "soft" } },
+    run = local_tool("amriel-blur", "soft") },
   { id = "blur-glass", title = "Blur: glass", glyph = "blur",
-    run = { "amriel-blur", "glass" } },
+    run = local_tool("amriel-blur", "glass") },
   { id = "blur-liquid", title = "Blur: liquid glass", glyph = "droplet",
-    run = { "amriel-blur", "liquid" } },
+    run = local_tool("amriel-blur", "liquid") },
   { id = "corners-square", title = "Corners: square", glyph = "square",
-    run = { "amriel-corners", "square" } },
+    run = local_tool("amriel-corners", "square") },
   { id = "corners-small", title = "Corners: small", glyph = "square",
-    run = { "amriel-corners", "small" } },
+    run = local_tool("amriel-corners", "small") },
   { id = "corners-default", title = "Corners: default", glyph = "square",
-    run = { "amriel-corners", "default" } },
+    run = local_tool("amriel-corners", "default") },
+  { id = "aero", title = "Aero mode on and off", glyph = "droplet",
+    run = local_tool("amriel-aero", "toggle") },
   { id = "wifi", title = "Wi-Fi on and off", glyph = "wifi",
     run = { "noctalia", "msg", "wifi-toggle" } },
 }

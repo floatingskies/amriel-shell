@@ -1,0 +1,430 @@
+#!/usr/bin/env python3
+"""Amriel Aero: switch the shell to a Frutiger Aero look (Windows 7/Vista style).
+
+Uses the free assets of diinki/diinki-aero (MIT license):
+  - the Diinki Aero GTK theme (GTK 2, 3 and 4)
+  - the Crystal Diinki icon theme
+
+They are downloaded once into ~/.local/share/amriel/aero-src and copied to the
+usual user folders. The Aero wallpaper is backgrounds/Aero-Fox.jpeg, installed
+by install.sh to ~/.local/share/amriel/wallpapers.
+
+The current Noctalia, Niri, wallpaper and GTK values are saved before Aero
+mode turns on, and put back by `amriel-aero off`.
+
+Usage:
+  amriel-aero on|off|toggle
+  amriel-aero --current   print on or off
+  amriel-aero --list      print the modes
+"""
+
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+
+HOME = pathlib.Path.home()
+STATE_DIR = HOME / ".local" / "state" / "amriel"
+SNAPSHOT = STATE_DIR / "aero.json"
+MARKER = STATE_DIR / "aero"
+
+AERO_COMMIT = "630a7fc2ac1aa6160585cafa61967581e8b51376"
+AERO_TARBALL = f"https://codeload.github.com/diinki/diinki-aero/tar.gz/{AERO_COMMIT}"
+ASSET_DIR = HOME / ".local" / "share" / "amriel" / "aero-src"
+
+GTK_DEST = HOME / ".themes" / "diinki-aero"
+ICON_NAME = "crystal-remix-icon-theme-diinki-version"
+ICON_DEST = HOME / ".local" / "share" / "icons" / ICON_NAME
+WALL_DIR = HOME / ".local" / "share" / "amriel" / "wallpapers"
+WALLPAPER = WALL_DIR / "Aero-Fox.jpeg"
+NIRI_CONFIG = HOME / ".config" / "niri" / "config.kdl"
+
+# Noctalia values for the Aero look. Glass, sky blue palette, cyan edges.
+AERO_VALUES = {
+    "shell.panel.transparency_mode": "glass",
+    "shell.corner_radius_scale": 1.2,
+    "shell.shadow.alpha": 0.55,
+    "shell.panel.border_color": "#8fe6ff",
+    "shell.panel.border_width": 1.5,
+    "bar.main.background_opacity": 0.55,
+    "bar.main.compositor_blur": True,
+    "bar.main.shadow": True,
+    "bar.main.radius": 12,
+    "bar.main.margin_ends": 18,
+    "bar.main.margin_edge": 6,
+    "bar.main.capsule_fill": "surface_container",
+    "bar.main.capsule_opacity": 0.62,
+    "bar.main.capsule_radius": 10,
+    "bar.main.capsule_border": "#8fe6ff",
+    "bar.main.capsule_border_width": 1.0,
+    "bar.main.border": "#8fe6ff",
+    "bar.main.border_width": 1.0,
+    "dock.background_opacity": 0.5,
+    "dock.radius": 18,
+    "dock.margin_edge": 10,
+    "dock.border": "#8fe6ff",
+    "dock.border_width": 1.0,
+    "dock.shadow": True,
+    "dock.show_dots": True,
+    "dock.magnification": True,
+    "dock.concave_edge_corners": True,
+    "dock.compositor_blur": True,
+    "backdrop.blur_intensity": 0.78,
+    "backdrop.tint_intensity": 0.28,
+}
+
+NIRI_COLORS = {
+    "active-color": "#8fe6ff",
+    "inactive-color": "#2b5a73",
+    "urgent-color": "#ff7aa2",
+}
+NIRI_WINDOW_RADIUS = "10"
+
+
+def run(cmd, timeout=15):
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return result.returncode, (result.stdout or "").strip(), (result.stderr or "").strip()
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return 127, "", ""
+
+
+def msg(*args):
+    code, out, _ = run(["noctalia", "msg", *args])
+    if code != 0:
+        return None
+    return out
+
+
+def tool(name):
+    """Use the Amriel helper in ~/.local/bin, or the name from PATH."""
+    candidate = HOME / ".local" / "bin" / name
+    if candidate.is_file() and os.access(candidate, os.X_OK):
+        return str(candidate)
+    if shutil.which(name):
+        return name
+    return None
+
+
+def parse_value(text):
+    t = text.strip()
+    if t in ("true", "false"):
+        return t == "true"
+    if len(t) >= 2 and t[0] == t[-1] and t[0] in ("'", '"'):
+        return t[1:-1]
+    if re.fullmatch(r"-?\d+", t):
+        return int(t)
+    try:
+        return round(float(t), 3)
+    except ValueError:
+        return t
+
+
+def config_get(key):
+    out = msg("config-get", key)
+    if out is None or out == "":
+        return None
+    return parse_value(out)
+
+
+def toml_value(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    return json.dumps(str(value), ensure_ascii=False)
+
+
+def config_set(key, value):
+    msg("config-set", key, toml_value(value))
+
+
+def marker_on():
+    try:
+        return MARKER.read_text().strip() == "on"
+    except OSError:
+        return False
+
+
+def read_gsettings():
+    values = {}
+    if not shutil.which("gsettings"):
+        return values
+    for key in ("gtk-theme", "icon-theme", "color-scheme"):
+        code, out, _ = run(["gsettings", "get", "org.gnome.desktop.interface", key])
+        if code == 0 and out:
+            values[key] = out.strip().strip("'")
+    return values
+
+
+def write_gsettings(values):
+    if not shutil.which("gsettings"):
+        return
+    for key, value in values.items():
+        run(["gsettings", "set", "org.gnome.desktop.interface", key, str(value)])
+
+
+# ---- Niri config helpers (border colour and window radius) ----------------
+
+def edit_niri(border, radius, log):
+    """Apply border colours and the window radius to the Niri config.
+
+    Returns the old values. The candidate file is checked with niri validate
+    before it replaces the real config.
+    """
+    try:
+        text = NIRI_CONFIG.read_text()
+    except OSError as error:
+        log(f"warning: no Niri config to edit: {error}")
+        return {}
+    old = {}
+
+    match = re.search(r"(?m)^([ \t]*)border\s*\{", text)
+    if match and border:
+        start = match.end()
+        end = text.find("}", start)
+        if end != -1:
+            block = text[start:end]
+            for name, new in border.items():
+                pattern = re.compile(r"(" + re.escape(name) + r"\s+)\"([^\"]*)\"")
+                found = pattern.search(block)
+                if found:
+                    old[name] = found.group(2)
+                    block = pattern.sub(lambda m: m.group(1) + '"' + new + '"', block, count=1)
+            text = text[:start] + block + text[end:]
+
+    if radius:
+        found = re.search(r"(geometry-corner-radius\s+)(\d+(?:\.\d+)?)", text)
+        if found:
+            old["radius"] = found.group(2)
+            text = text[:found.start()] + found.group(1) + radius + text[found.end():]
+
+    candidate = NIRI_CONFIG.with_name(NIRI_CONFIG.name + ".amriel-aero-check")
+    try:
+        candidate.write_text(text)
+        ok, _out, err = run(["niri", "validate", "-c", str(candidate)])
+        if ok == 127:
+            pass  # no niri on this machine: trust the edit
+        elif ok != 0:
+            log(f"warning: Niri config not changed: {err or 'niri validate failed'}")
+            return {}
+        os.replace(candidate, NIRI_CONFIG)
+    except OSError as error:
+        log(f"warning: Niri config not changed: {error}")
+        return {}
+    finally:
+        try:
+            candidate.unlink()
+        except OSError:
+            pass
+    run(["niri", "msg", "action", "load-config-file"])
+    return old
+
+
+# ---- diinki-aero assets -----------------------------------------------------
+
+def ensure_source(log):
+    stamp = ASSET_DIR / ".downloaded"
+    if stamp.is_file() and (ASSET_DIR / "GTKTheme" / "diinki-aero").is_dir():
+        return True
+    ASSET_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="amriel-aero-"))
+    archive = tmp / "diinki-aero.tar.gz"
+    try:
+        log("Downloading diinki-aero assets ...")
+        urllib.request.urlretrieve(AERO_TARBALL, archive)
+        wanted = {
+            "GTKTheme/diinki-aero": ASSET_DIR / "GTKTheme" / "diinki-aero",
+            "IconTheme/" + ICON_NAME: ASSET_DIR / "IconTheme" / ICON_NAME,
+            "license": ASSET_DIR / "LICENSE",
+        }
+        with tarfile.open(archive, "r:gz") as tar:
+            for member in tar.getmembers():
+                if not member.isfile():
+                    continue
+                rel = member.name.split("/", 1)[1] if "/" in member.name else member.name
+                for prefix, dest in wanted.items():
+                    if rel == prefix or rel.startswith(prefix + "/"):
+                        sub = rel[len(prefix):].lstrip("/")
+                        target = dest if sub == "" else dest / sub
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        source = tar.extractfile(member)
+                        if source is not None:
+                            with open(target, "wb") as handle:
+                                shutil.copyfileobj(source, handle)
+                        break
+        stamp.write_text(AERO_COMMIT + "\n")
+        return True
+    except Exception as error:  # network or archive error
+        log(f"warning: could not download diinki-aero assets: {error}")
+        return False
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def install_assets(log):
+    """Copy the downloaded themes into the user folders.
+
+    Returns the Aero-Fox wallpaper path, or None when the file is missing.
+    """
+    if not ensure_source(log):
+        return None
+    source_gtk = ASSET_DIR / "GTKTheme" / "diinki-aero"
+    source_icons = ASSET_DIR / "IconTheme" / ICON_NAME
+    if source_gtk.is_dir() and not (GTK_DEST / "index.theme").is_file():
+        shutil.copytree(source_gtk, GTK_DEST, dirs_exist_ok=True)
+    if source_icons.is_dir() and not (ICON_DEST / "index.theme").is_file():
+        shutil.copytree(source_icons, ICON_DEST, dirs_exist_ok=True)
+    if not WALLPAPER.is_file():
+        log(f"warning: {WALLPAPER} is missing. Run ./install.sh or amriel-install.")
+        return None
+    return WALLPAPER
+
+
+# ---- on and off -------------------------------------------------------------
+
+def turn_on(log):
+    if marker_on():
+        log("Aero mode is already on.")
+        return 0
+
+    log("Saving the current look ...")
+    snapshot = {
+        "config": {},
+        "theme_mode": (msg("theme-mode-get") or "").strip(),
+        "color_scheme": (msg("color-scheme-get") or "").strip(),
+        "blur": (run([tool("amriel-blur") or "amriel-blur", "--current"])[1] or "").strip(),
+        "wallpaper": ((msg("wallpaper-get") or "").splitlines() or [""])[0].strip(),
+        "gsettings": read_gsettings(),
+    }
+    for key in AERO_VALUES:
+        old = config_get(key)
+        if old is not None:
+            snapshot["config"][key] = old
+
+    wallpaper = install_assets(log)
+    if wallpaper is not None:
+        snapshot["wallpaper"] = snapshot["wallpaper"] or ""
+
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    SNAPSHOT.write_text(json.dumps(snapshot, indent=2) + "\n")
+
+    log("Applying Aero glass, sky palette and corners ...")
+    blur = tool("amriel-blur")
+    if blur:
+        run([blur, "liquid"])
+    for key, value in AERO_VALUES.items():
+        config_set(key, value)
+    # amriel-blur also sets the panel transparency. Keep the Aero value.
+    msg("config-set", "shell.panel.transparency_mode", '"glass"')
+    msg("color-scheme-set", "custom", "Aero")
+    msg("theme-mode-set", "light")
+
+    old_niri = edit_niri(NIRI_COLORS, NIRI_WINDOW_RADIUS, log)
+    if old_niri:
+        snapshot["niri"] = old_niri
+        SNAPSHOT.write_text(json.dumps(snapshot, indent=2) + "\n")
+
+    if wallpaper is not None:
+        msg("wallpaper-set", str(wallpaper))
+    if (GTK_DEST / "index.theme").is_file():
+        write_gsettings({
+            "gtk-theme": "diinki-aero",
+            "icon-theme": ICON_NAME,
+            "color-scheme": "prefer-light",
+        })
+    mark = MARKER
+    mark.write_text("on\n")
+    log("Aero mode is on.")
+    log("Open a new app window to see the diinki-aero GTK theme and icons.")
+    return 0
+
+
+def turn_off(log):
+    if not marker_on():
+        log("Aero mode is already off.")
+        return 0
+    try:
+        snapshot = json.loads(SNAPSHOT.read_text())
+    except (OSError, ValueError):
+        snapshot = {}
+
+    log("Restoring the previous look ...")
+    for key, value in snapshot.get("config", {}).items():
+        config_set(key, value)
+    scheme = snapshot.get("color_scheme", "")
+    if scheme:
+        msg("color-scheme-set", *scheme.split(None, 1))
+    mode = snapshot.get("theme_mode", "")
+    if mode:
+        msg("theme-mode-set", mode)
+    blur = snapshot.get("blur", "")
+    blur_tool = tool("amriel-blur")
+    if blur and blur_tool:
+        run([blur_tool, blur])
+    # amriel-blur changes the panel transparency and capsule radius. Put the
+    # saved Noctalia values back after it.
+    for key, value in snapshot.get("config", {}).items():
+        if key in ("shell.panel.transparency_mode", "shell.corner_radius_scale"):
+            config_set(key, value)
+
+    old_niri = snapshot.get("niri") or {}
+    if old_niri:
+        border = {name: old_niri[name] for name in NIRI_COLORS if name in old_niri}
+        radius = old_niri.get("radius", "")
+        edit_niri(border, radius, log)
+
+    wallpaper = snapshot.get("wallpaper", "")
+    if wallpaper:
+        msg("wallpaper-set", wallpaper)
+    gsettings = snapshot.get("gsettings") or {}
+    if gsettings:
+        write_gsettings(gsettings)
+
+    try:
+        MARKER.unlink()
+    except OSError:
+        pass
+    try:
+        SNAPSHOT.unlink()
+    except OSError:
+        pass
+    log("Aero mode is off.")
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    if args and args[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if args and args[0] == "--current":
+        print("on" if marker_on() else "off")
+        return 0
+    if args and args[0] == "--list":
+        print("on off")
+        return 0
+
+    action = args[0] if args else "toggle"
+    if action == "toggle":
+        action = "off" if marker_on() else "on"
+    if action not in ("on", "off"):
+        print(f"unknown mode: {action}. Use: on, off, toggle", file=sys.stderr)
+        return 2
+
+    def log(message):
+        print(message)
+
+    if action == "on":
+        return turn_on(log)
+    return turn_off(log)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

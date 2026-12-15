@@ -33,4 +33,5 @@ package() {
     install -Dm755 "$startdir/settings/amriel-blur" "$pkgdir/usr/bin/amriel-blur"
     install -Dm755 "$startdir/settings/amriel-corners" "$pkgdir/usr/bin/amriel-corners"
     install -Dm755 "$startdir/settings/amriel-doctor" "$pkgdir/usr/bin/amriel-doctor"
+    install -Dm755 "$startdir/settings/amriel-aero" "$pkgdir/usr/bin/amriel-aero"
 }
