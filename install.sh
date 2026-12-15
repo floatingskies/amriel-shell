@@ -121,8 +121,12 @@ resolve_root() {
     fi
 
     if [ -d "$INSTALL_DIR/.git" ] && command -v git >/dev/null 2>&1; then
+        # The copy in INSTALL_DIR belongs to the installer. Reset it to the
+        # fetched commit, so a broken old copy can not block the update.
         if git -C "$INSTALL_DIR" fetch --depth 1 origin "$REPO_BRANCH" >/dev/null 2>&1; then
-            git -C "$INSTALL_DIR" checkout -B "$REPO_BRANCH" FETCH_HEAD >/dev/null 2>&1 || true
+            if ! git -C "$INSTALL_DIR" checkout -B "$REPO_BRANCH" FETCH_HEAD >/dev/null 2>&1; then
+                git -C "$INSTALL_DIR" reset --hard FETCH_HEAD >/dev/null 2>&1 || true
+            fi
         else
             warn "git fetch failed. Using the copy already in ${INSTALL_DIR}."
         fi
@@ -171,7 +175,7 @@ ensure_packages() {
         return
     fi
 
-    local wanted=(noctalia niri python xdg-utils playerctl mpc mpv-mpris mpd-mpris)
+    local wanted=(noctalia niri python xdg-utils playerctl mpc mpv-mpris mpd-mpris pacman-contrib)
     if [ "$WITH_BROWSER" = 1 ]; then
         wanted+=(plasma-browser-integration)
     fi
@@ -245,18 +249,27 @@ install_file "$ROOT/settings/amriel-doctor"               "$HOME/.local/bin/amri
 WALL_DIR="$HOME/.local/share/amriel/wallpapers"
 mkdir -p "$WALL_DIR"
 for file in "$ROOT"/backgrounds/*; do
+    [ -f "$file" ] || continue
     install_file "$file" "$WALL_DIR/$(basename "$file")"
 done
 
 # The plugin is a normal local Noctalia plugin.
-mkdir -p "$HOME/.local/share/noctalia/plugins/amriel"
+PLUGIN_DEST="$HOME/.local/share/noctalia/plugins/amriel"
+mkdir -p "$PLUGIN_DEST"
 for file in "$ROOT"/plugin/*; do
-    install_file "$file" "$HOME/.local/share/noctalia/plugins/amriel/$(basename "$file")"
+    [ -f "$file" ] || continue
+    install_file "$file" "$PLUGIN_DEST/$(basename "$file")"
 done
+if [ -d "$ROOT/plugin/translations" ]; then
+    for file in "$ROOT"/plugin/translations/*; do
+        [ -f "$file" ] || continue
+        install_file "$file" "$PLUGIN_DEST/translations/$(basename "$file")"
+    done
+fi
 
 if [ "$DRY_RUN" = 0 ]; then
     # Fresh timestamps, so Noctalia's file watcher reloads the plugin.
-    touch "$HOME/.local/share/noctalia/plugins/amriel/"*
+    find "$PLUGIN_DEST" -type f -exec touch {} +
     chmod +x "$HOME/.local/bin/amriel-blur" "$HOME/.local/bin/amriel-corners" "$HOME/.local/bin/amriel-doctor"
 fi
 

@@ -13,6 +13,24 @@ local SEP = "\t"
 local FORMAT = "{{playerName}}\t{{status}}\t{{artist}}\t{{title}}"
 local EMPTY = { source = "none", player = "", status = "Stopped", artist = "", title = "" }
 
+-- Read a declared plugin setting. Falls back to the default on old shells.
+local function setting_number(read, fallback)
+  if type(noctalia.getConfig) == "function" then
+    local ok, value = pcall(read)
+    if ok and type(value) == "number" and value > 0 then
+      return value
+    end
+  end
+  return fallback
+end
+
+local POLL_SECONDS = math.max(1, math.floor(setting_number(function()
+  return noctalia.getConfig("media_interval")
+end, 2)))
+-- With nothing playing, look every 8 seconds to keep idle cost low.
+local IDLE_TICKS = math.max(1, math.floor(8 / POLL_SECONDS))
+local ticks = 0
+
 local has_playerctl = noctalia.commandExists("playerctl")
 local has_gdbus = noctalia.commandExists("gdbus")
 local has_mpc = noctalia.commandExists("mpc")
@@ -343,7 +361,11 @@ local function control(action)
 end
 
 function update()
-  poll()
+  ticks = ticks + 1
+  local every = active.source == "none" and IDLE_TICKS or 1
+  if ticks % every == 0 then
+    poll()
+  end
 end
 
 function onClick()
@@ -367,12 +389,14 @@ end
 
 function onIpc(event)
   if event == "toggle" or event == "next" or event == "previous" then
+    ticks = 0
     control(event)
   elseif event == "refresh" then
+    ticks = 0
     poll()
   end
 end
 
 render()
-noctalia.setUpdateInterval(2000)
+noctalia.setUpdateInterval(POLL_SECONDS * 1000)
 poll()

@@ -12,6 +12,7 @@ depends=('noctalia' 'niri')
 optdepends=(
     'python: blur and corner preset scripts'
     'xdg-utils: open the Niri and Noctalia manuals from the menu'
+    'pacman-contrib: checkupdates for the Updates widget'
     'playerctl: MPRIS now playing in the Amriel media widget'
     'mpc: MPD clients (MangoAMP, ncmpc, rmpc) in the Amriel media widget'
     'mpv-mpris: mpv as an MPRIS player'

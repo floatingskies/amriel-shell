@@ -25,6 +25,15 @@ local function cmd(...)
   noctalia.runAsync({ ... })
 end
 
+-- Scripts live in ~/.local/bin. Use the full path, so PATH does not matter.
+local function tool(name)
+  local path = noctalia.expandPath("~/.local/bin/" .. name)
+  if noctalia.fileExists(path) then
+    return path
+  end
+  return name
+end
+
 local dockPositions = { "bottom", "top", "left", "right" }
 
 local thickness = 36
@@ -37,6 +46,17 @@ local dockStyle = "full"
 local nightOn = false
 local lightMode = false
 local animationOn = true
+local barPosition = "top"
+local barAutoHide = false
+local dockDots = true
+local dockRunning = true
+local dockMagnify = true
+local nightTemp = 3800
+local wallpapers = {}
+local wallpaperIndex = 0
+local currentWallpaper = ""
+local currentWallpaperFile = ""
+local visible = false
 
 local blurPresets = { "off", "soft", "glass", "liquid" }
 local blurIndex = 2
@@ -129,6 +149,8 @@ local function palette_index()
   return 0
 end
 
+local load_wallpapers
+
 local function refresh()
   thickness = num("bar.main.thickness", 36)
   barOpacity = num("bar.main.background_opacity", 0.85)
@@ -136,14 +158,89 @@ local function refresh()
   dockOpacity = num("dock.background_opacity", 0.82)
   dockOn = noctalia.getSetting("dock.enabled") ~= false
   dockPosition = tostring(noctalia.getSetting("dock.position") or "bottom")
-  dockStyle = noctalia.getSetting("dock.auto_hide") == true and "dynamic" or "full"
+  dockStyle = (noctalia.getSetting("dock.auto_hide") == true or noctalia.getSetting("dock.smart_auto_hide") == true)
+    and "dynamic" or "full"
   nightOn = noctalia.getSetting("nightlight.enabled") == true
   lightMode = noctalia.getSetting("theme.mode") == "light"
   animationOn = noctalia.getSetting("shell.animation.enabled") ~= false
+  barPosition = tostring(noctalia.getSetting("bar.main.position") or "top")
+  barAutoHide = noctalia.getSetting("bar.main.auto_hide") == true
+  dockDots = noctalia.getSetting("dock.show_dots") ~= false
+  dockRunning = noctalia.getSetting("dock.show_running") ~= false
+  dockMagnify = noctalia.getSetting("dock.magnification") ~= false
+  nightTemp = num("nightlight.temperature_night", 3800)
   paletteIndex = palette_index()
+  load_wallpapers()
 end
 
 local render
+
+local WALL_DIR = "~/.local/share/amriel/wallpapers"
+
+local function pretty_name(file)
+  return (file:gsub("%.[^%.]+$", ""):gsub("[_%-]+", " "))
+end
+
+load_wallpapers = function()
+  local dir = noctalia.expandPath(WALL_DIR)
+  local list = {}
+  local found = false
+  for _, file in ipairs(noctalia.listDir(dir) or {}) do
+    local lower = file:lower()
+    if lower:match("%.jpe?g$") or lower:match("%.png$") or lower:match("%.webp$") then
+      table.insert(list, { file = file, label = pretty_name(file), path = dir .. "/" .. file })
+      if file == currentWallpaperFile then
+        found = true
+      end
+    end
+  end
+  table.sort(list, function(a, b)
+    return a.label:lower() < b.label:lower()
+  end)
+  -- A wallpaper from another folder stays visible as "Current picture".
+  if not found and currentWallpaperFile ~= "" then
+    table.insert(list, 1, {
+      file = currentWallpaperFile,
+      label = "Current picture",
+      path = currentWallpaper,
+    })
+  end
+  wallpapers = list
+  wallpaperIndex = 0
+  for index, entry in ipairs(wallpapers) do
+    if entry.file == currentWallpaperFile then
+      wallpaperIndex = index - 1
+      break
+    end
+  end
+end
+
+local function wallpaper_labels()
+  local labels = {}
+  for _, entry in ipairs(wallpapers) do
+    table.insert(labels, entry.label)
+  end
+  return labels
+end
+
+local function sync_wallpaper()
+  noctalia.runAsync({ "noctalia", "msg", "wallpaper-get" }, function(result)
+    if not result or not result.stdout then
+      return
+    end
+    local path = result.stdout:match("[^\r\n]+") or ""
+    path = path:gsub("^%s+", ""):gsub("%s+$", "")
+    local file = path:match("([^/]+)$") or ""
+    if path ~= currentWallpaper or file ~= currentWallpaperFile then
+      currentWallpaper = path
+      currentWallpaperFile = file
+      load_wallpapers()
+      if visible then
+        render()
+      end
+    end
+  end, 4000)
+end
 
 function onLightToggle(value)
   lightMode = truthy(value)
@@ -158,6 +255,19 @@ function onPalette(value)
   if entry then
     msg("color-scheme-set", entry.command[1], entry.command[2])
     status = "Palette: " .. entry.label
+  end
+  render()
+end
+
+function onWallpaper(value)
+  local index = tonumber(value) or 0
+  local entry = wallpapers[index + 1]
+  if entry then
+    currentWallpaper = entry.path
+    currentWallpaperFile = entry.file
+    wallpaperIndex = index
+    msg("wallpaper-set", entry.path)
+    status = "Wallpaper: " .. entry.label
   end
   render()
 end
@@ -184,9 +294,32 @@ function onBarOpacity(value)
   render()
 end
 
+function onBarPosition(value)
+  local index = (tonumber(value) or 0) + 1
+  local position = index == 2 and "bottom" or "top"
+  if position ~= barPosition then
+    barPosition = position
+    msg("config-set", "bar.main.position", '"' .. position .. '"')
+    status = "Bar position: " .. position
+  end
+  render()
+end
+
+function onBarAutoHide(value)
+  barAutoHide = truthy(value)
+  msg("config-set", "bar.main.auto_hide", barAutoHide and "true" or "false")
+  msg("config-set", "bar.main.smart_auto_hide", "false")
+  -- Auto-hide on an overlay (no gap): the bar retracts with no reserved strip.
+  msg("config-set", "bar.main.reserve_space", barAutoHide and "false" or "true")
+  status = "Bar auto-hide: " .. (barAutoHide and "on" or "off")
+  render()
+end
+
 function onDockToggle(value)
   dockOn = truthy(value)
   msg("config-set", "dock.enabled", dockOn and "true" or "false")
+  -- A new dock.saved settings.toml value only shows after a dock reload.
+  msg("dock-reload")
   status = "Dock: " .. (dockOn and "shown" or "hidden")
   render()
 end
@@ -213,6 +346,27 @@ function onDockOpacity(value)
   render()
 end
 
+function onDockRunning(value)
+  dockRunning = truthy(value)
+  msg("config-set", "dock.show_running", dockRunning and "true" or "false")
+  status = "Dock running apps: " .. (dockRunning and "shown" or "hidden")
+  render()
+end
+
+function onDockDots(value)
+  dockDots = truthy(value)
+  msg("config-set", "dock.show_dots", dockDots and "true" or "false")
+  status = "Dock running dots: " .. (dockDots and "on" or "off")
+  render()
+end
+
+function onDockMagnify(value)
+  dockMagnify = truthy(value)
+  msg("config-set", "dock.magnification", dockMagnify and "true" or "false")
+  status = "Dock magnification: " .. (dockMagnify and "on" or "off")
+  render()
+end
+
 function onDockPosition(value)
   local index = (tonumber(value) or 0) + 1
   local position = dockPositions[index]
@@ -233,7 +387,10 @@ function onDockStyle(value)
   end
   dockStyle = style
   local auto = dockStyle == "dynamic"
+  -- Dynamic is pointer auto-hide. Smart auto-hide wins over it if both are on,
+  -- so turn smart off and keep the bar gap only while the dock is hidden.
   msg("config-set", "dock.auto_hide", auto and "true" or "false")
+  msg("config-set", "dock.smart_auto_hide", "false")
   msg("config-set", "dock.reserve_space", auto and "false" or "true")
   msg("dock-reload")
   status = "Dock style: " .. dockStyle
@@ -244,7 +401,7 @@ function onBlur(value)
   blurIndex = tonumber(value) or blurIndex
   local name = blurPresets[blurIndex + 1]
   if name then
-    cmd("amriel-blur", name)
+    cmd(tool("amriel-blur"), name)
     status = "Blur: " .. name
   end
   render()
@@ -254,7 +411,7 @@ function onCorners(value)
   cornerIndex = tonumber(value) or cornerIndex
   local name = cornerPresets[cornerIndex + 1]
   if name then
-    cmd("amriel-corners", name)
+    cmd(tool("amriel-corners"), name)
     status = "Corners: " .. name
   end
   render()
@@ -264,6 +421,17 @@ function onNightLight(value)
   nightOn = truthy(value)
   msg("config-set", "nightlight.enabled", nightOn and "true" or "false")
   status = "Night light: " .. (nightOn and "on" or "off")
+  render()
+end
+
+function onNightTemp(value)
+  local wanted = tonumber(value)
+  if wanted == nil or math.floor(wanted) == math.floor(nightTemp) then
+    return
+  end
+  nightTemp = wanted
+  msg("config-set", "nightlight.temperature_night", tostring(math.floor(nightTemp)))
+  status = "Night light temperature: " .. math.floor(nightTemp) .. " K"
   render()
 end
 
@@ -316,6 +484,20 @@ render = function()
       })),
     }),
 
+    card("Wallpaper", "wallpaper", (function()
+      if #wallpapers == 0 then
+        return { note("No wallpapers in ~/.local/share/amriel/wallpapers") }
+      end
+      return {
+        control("Picture", ui.select({
+          options = wallpaper_labels(),
+          selectedIndex = math.max(0, wallpaperIndex),
+          onChange = "onWallpaper",
+        })),
+        note("Changes the wallpaper and the palette that follows it."),
+      }
+    end)()),
+
     card("Top bar", "layout-navbar", {
       control("Height", ui.slider({
         min = 26, max = 52, step = 2, value = thickness,
@@ -326,6 +508,15 @@ render = function()
         min = 40, max = 100, step = 5, value = math.floor(barOpacity * 100),
         onChange = "onBarOpacity",
         onDragEnd = "onBarOpacity",
+      })),
+      control("Position", ui.select({
+        options = { "Top", "Bottom" },
+        selectedIndex = barPosition == "bottom" and 1 or 0,
+        onChange = "onBarPosition",
+      })),
+      control("Auto-hide", ui.toggle({
+        checked = barAutoHide,
+        onChange = "onBarAutoHide",
       })),
     }),
 
@@ -354,6 +545,18 @@ render = function()
         onChange = "onDockOpacity",
         onDragEnd = "onDockOpacity",
       })),
+      control("Show running apps", ui.toggle({
+        checked = dockRunning,
+        onChange = "onDockRunning",
+      })),
+      control("Running dots", ui.toggle({
+        checked = dockDots,
+        onChange = "onDockDots",
+      })),
+      control("Magnify on hover", ui.toggle({
+        checked = dockMagnify,
+        onChange = "onDockMagnify",
+      })),
     }),
 
     card("Glass and colour", "droplet", {
@@ -374,6 +577,12 @@ render = function()
         checked = nightOn,
         onChange = "onNightLight",
       })),
+      control("Night warmth", ui.slider({
+        min = 2500, max = 5000, step = 100, value = nightTemp,
+        onChange = "onNightTemp",
+        onDragEnd = "onNightTemp",
+      })),
+      note("Lower kelvin is warmer. 3800 K matches the config."),
     }),
   }
 
@@ -454,16 +663,23 @@ function onIpc(event, payload)
     local handlers = {
       onLightToggle = onLightToggle,
       onPalette = onPalette,
+      onWallpaper = onWallpaper,
       onBarHeight = onBarHeight,
       onBarOpacity = onBarOpacity,
+      onBarPosition = onBarPosition,
+      onBarAutoHide = onBarAutoHide,
       onDockToggle = onDockToggle,
       onDockPosition = onDockPosition,
       onDockStyle = onDockStyle,
       onDockSize = onDockSize,
       onDockOpacity = onDockOpacity,
+      onDockRunning = onDockRunning,
+      onDockDots = onDockDots,
+      onDockMagnify = onDockMagnify,
       onBlur = onBlur,
       onCorners = onCorners,
       onNightLight = onNightLight,
+      onNightTemp = onNightTemp,
       onAnimations = onAnimations,
       onKeyboardLayout = onKeyboardLayout,
       onWidgets = onWidgets,
@@ -490,8 +706,14 @@ function onIpc(event, payload)
 end
 
 function onOpen(context)
+  visible = true
   refresh()
+  sync_wallpaper()
   render()
+end
+
+function onClose()
+  visible = false
 end
 
 function onConfigChanged()

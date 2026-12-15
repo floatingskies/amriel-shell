@@ -1,0 +1,12 @@
+{
+  "settings.focus_minutes.label": "Focus length (minutes)",
+  "settings.focus_minutes.description": "Length of one focus round in the Focus timer widget.",
+  "settings.break_minutes.label": "Break length (minutes)",
+  "settings.break_minutes.description": "Length of one break in the Focus timer widget.",
+  "settings.media_interval.label": "Media refresh (seconds)",
+  "settings.media_interval.description": "How often the Media widget reads the now playing track. It slows down when nothing plays.",
+  "settings.updates_minutes.label": "Update check (minutes)",
+  "settings.updates_minutes.description": "How often the Updates widget checks for pending package updates.",
+  "settings.net_history.label": "Net graph points",
+  "settings.net_history.description": "How many seconds of history the Net speed graph shows."
+}

@@ -1,8 +1,18 @@
 # Amriel shell — Noctalia configuration
 # Target: Noctalia v5 (TOML). Copy to ~/.config/noctalia/config.toml
-# Colours come from palettes/Amriel.json (theme.source = "custom").
+# Colours follow the wallpaper (theme.source = "wallpaper"). The hand-made
+# palette lives in palettes/Amriel.json and is one click away in Amriel Settings.
 # Change mode dark/light in Settings -> Appearance, or with:
 #   noctalia msg settings-toggle
+#
+# Amriel plugin settings (Focus, Media, Updates, Net) live in plugin.toml and
+# are edited in Noctalia Settings -> Plugins. To set them here instead:
+#   [plugin_settings."amriel/amriel"]
+#   focus_minutes = 25
+#   break_minutes = 5
+#   media_interval = 2
+#   updates_minutes = 30
+#   net_history = 28
 
 [shell]
 corner_radius_scale          = 0.25   # small corners; amriel-corners changes this

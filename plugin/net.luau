@@ -1,7 +1,19 @@
 -- Amriel Net: live network speed with a small history graph.
 -- Click to open the control center.
 
-local HISTORY = 28
+local function setting_number(read, fallback)
+  if type(noctalia.getConfig) == "function" then
+    local ok, value = pcall(read)
+    if ok and type(value) == "number" and value > 0 then
+      return value
+    end
+  end
+  return fallback
+end
+
+local HISTORY = math.max(4, math.floor(setting_number(function()
+  return noctalia.getConfig("net_history")
+end, 28)))
 local history = {}
 
 local function rate(bytes)

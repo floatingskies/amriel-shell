@@ -90,9 +90,11 @@ One plugin, four panels:
   **Controls** (system switches, window actions, health check). Each page is
   small, so nothing is hard to find.
 - The widget shelf has zone tabs, a click-to-add list and a confirmed reset.
-- The settings panel is made of cards for appearance, top bar, dock, glass
-  and comfort. It covers light mode, palette, animations, bar height and
-  background, dock position and style, blur preset and night light.
+- The settings panel is made of cards for appearance, wallpaper, top bar, dock,
+  glass and comfort. It covers light mode, palette, animations, the Amriel
+  wallpaper, bar height, background, position and auto-hide, dock position,
+  style, running apps, dots and magnification, blur preset, corners, night
+  light and night light warmth.
 - The keybind panel reads `niri/config.kdl` and lists every bind in plain words.
   Noctalia and Amriel commands get friendly names.
 
@@ -103,8 +105,8 @@ amriel-doctor
 ```
 
 The health check tests the Niri and Noctalia configs, the plugin files and its
-enabled state, the overview backdrop layer, the media tools and the daily
-commands. It prints `ok`, `warn` or `fail` for each item and exits non-zero on a
+enabled state, the wallpaper folder, the overview backdrop layer, the media
+tools and the daily commands. It prints `ok`, `warn` or `fail` for each item and exits non-zero on a
 hard problem. Open it from **Amriel Settings → Health**, from **Learn → Health
 check** in the menu, or with `/am doctor` in the launcher.
 
@@ -244,7 +246,24 @@ The menu has two columns of groups, so each thing has one clear place: Shelf,
 Search, Learn and Triggers on one side; Window, Capture and Session on the
 other. The full app list is one click away, under "Browse all apps".
 
-Scripts can change a setting without opening the panel:
+## Plugin settings
+
+Amriel declares five settings in `plugin.toml`. Edit them in **Noctalia
+Settings → Plugins** (the gear on the Amriel row), or in `config.toml`:
+
+```toml
+[plugin_settings."amriel/amriel"]
+focus_minutes = 25     # one focus round, 5 to 120
+break_minutes = 5      # one break, 1 to 60
+media_interval = 2     # media check, seconds, 1 to 30
+updates_minutes = 30   # update check, minutes, 5 to 720
+net_history = 28       # net graph points, 8 to 60
+```
+
+Changes apply at once and save to Noctalia's state file. The media widget
+checks every 8 seconds when nothing plays, even if `media_interval` is lower.
+
+Scripts can change a Noctalia setting without opening the panel:
 
 ```sh
 noctalia msg plugin amriel/amriel:settings all config "bar.main.thickness 40"

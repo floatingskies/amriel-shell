@@ -41,8 +41,64 @@ local function read_desktop(path, id)
     return nil
   end
 
-  exec = exec:gsub("%%%w", "")
+  exec = exec:gsub("^%s+", ""):gsub("%s+$", "")
   return { name = name, exec = exec, id = id, categories = categories or "", terminal = terminal }
+end
+
+-- Split an Exec line into a real argument list, using the desktop entry rules
+-- for single quotes, double quotes and backslash escapes.
+local function split_exec(exec)
+  local args = {}
+  local current = {}
+  local quote = nil
+  local i = 1
+  local len = #exec
+  while i <= len do
+    local ch = exec:sub(i, i)
+    if quote then
+      if ch == quote then
+        quote = nil
+      elseif ch == "\\" and quote == '"' and i < len then
+        i = i + 1
+        table.insert(current, exec:sub(i, i))
+      else
+        table.insert(current, ch)
+      end
+    elseif ch == '"' or ch == "'" then
+      quote = ch
+    elseif ch == " " or ch == "\t" then
+      if #current > 0 then
+        table.insert(args, table.concat(current))
+        current = {}
+      end
+    elseif ch == "\\" and i < len then
+      i = i + 1
+      table.insert(current, exec:sub(i, i))
+    else
+      table.insert(current, ch)
+    end
+    i = i + 1
+  end
+  if #current > 0 then
+    table.insert(args, table.concat(current))
+  end
+  return args
+end
+
+-- Drop desktop entry field codes (%f, %F, %u, %U, %i ...), keep a literal %.
+local function clean_args(args)
+  local clean = {}
+  for _, arg in ipairs(args) do
+    local value = arg:gsub("%%%%", "\1"):gsub("%%[fFuUdDnNickvm]", ""):gsub("\1", "%%")
+    if value ~= "" then
+      table.insert(clean, value)
+    end
+  end
+  return clean
+end
+
+local function shell_quote(text)
+  return "'" .. tostring(text):gsub("'", "'\\''") .. "'"
 end
 
 local function load_apps()
@@ -75,6 +131,7 @@ local function load_apps()
 end
 
 local apps = load_apps()
+local last_load = os.time()
 
 local function pinned_set()
   local set = {}
@@ -98,7 +155,7 @@ local function save_pinned(set)
 
   local parts = {}
   for _, name in ipairs(names) do
-    table.insert(parts, '"' .. name .. '"')
+    table.insert(parts, '"' .. name:gsub('"', '\\"') .. '"')
   end
   noctalia.runAsync({ "noctalia", "msg", "config-set", "dock.pinned", "[" .. table.concat(parts, ",") .. "]" })
 end
@@ -130,10 +187,20 @@ end
 
 local function launch(app)
   panel.close()
+  local args = clean_args(split_exec(app.exec))
+  if #args == 0 then
+    return
+  end
+  local parts = {}
+  for _, value in ipairs(args) do
+    table.insert(parts, shell_quote(value))
+  end
+  local joined = table.concat(parts, " ")
   if app.terminal then
-    noctalia.runInTerminal(app.exec)
+    noctalia.runInTerminal(joined)
   else
-    noctalia.runAsync({ "sh", "-c", "setsid " .. app.exec .. " >/dev/null 2>&1 &" })
+    -- setsid detaches the app. Quoting keeps spaces and symbols safe.
+    noctalia.runAsync({ "sh", "-c", "setsid " .. joined .. " >/dev/null 2>&1 &" })
   end
 end
 
@@ -285,6 +352,12 @@ local function render()
 end
 
 function onOpen(context)
+  local now = os.time()
+  if now - last_load >= 30 then
+    apps = load_apps()
+    last_load = now
+  end
+  pinned = pinned_set()
   render()
 end
 

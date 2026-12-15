@@ -8,6 +8,20 @@ local checking = false
 local checked = false
 local failed = false
 
+local function setting_number(read, fallback)
+  if type(noctalia.getConfig) == "function" then
+    local ok, value = pcall(read)
+    if ok and type(value) == "number" and value > 0 then
+      return value
+    end
+  end
+  return fallback
+end
+
+local CHECK_MINUTES = math.max(1, math.floor(setting_number(function()
+  return noctalia.getConfig("updates_minutes")
+end, 30)))
+
 local function count_rows(stdout)
   local total = 0
   for line in tostring(stdout or ""):gmatch("[^\r\n]+") do
@@ -126,6 +140,6 @@ function onIpc(event)
   end
 end
 
-noctalia.setUpdateInterval(30 * 60 * 1000)
+noctalia.setUpdateInterval(CHECK_MINUTES * 60 * 1000)
 render()
 check()

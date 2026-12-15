@@ -9,6 +9,27 @@
 local FOCUS_MS = 25 * 60 * 1000
 local BREAK_MS = 5 * 60 * 1000
 
+-- Read a declared plugin setting. Falls back to the default on old shells.
+local function setting_number(read, fallback)
+  if type(noctalia.getConfig) == "function" then
+    local ok, value = pcall(read)
+    if ok and type(value) == "number" and value > 0 then
+      return value
+    end
+  end
+  return fallback
+end
+
+local focus_minutes = setting_number(function()
+  return noctalia.getConfig("focus_minutes")
+end, 25)
+local break_minutes = setting_number(function()
+  return noctalia.getConfig("break_minutes")
+end, 5)
+
+FOCUS_MS = math.max(1, math.floor(focus_minutes)) * 60 * 1000
+BREAK_MS = math.max(1, math.floor(break_minutes)) * 60 * 1000
+
 local data_dir = noctalia.pluginDataDir()
 local state_path = nil
 if type(data_dir) == "string" and data_dir ~= "" then
@@ -46,6 +67,7 @@ local function write_file(mode, running, remaining, endAt)
     running = running,
     remaining = remaining,
     endAt = endAt,
+    span = duration(mode),
   })
   if type(encoded) == "string" then
     noctalia.writeFile(state_path, encoded)
@@ -63,8 +85,15 @@ local function restore()
   if saved.mode == "focus" or saved.mode == "break" then
     noctalia.state.set("focus.mode", saved.mode)
   end
+  local mode = (saved.mode == "break") and "break" or "focus"
+  local span = duration(mode)
   if type(saved.remaining) == "number" and saved.remaining >= 0 then
-    noctalia.state.set("focus.remaining", saved.remaining)
+    local remaining = saved.remaining
+    -- A changed focus or break length starts the new length fresh.
+    if saved.running ~= true and (remaining > span or (type(saved.span) == "number" and saved.span ~= span)) then
+      remaining = span
+    end
+    noctalia.state.set("focus.remaining", remaining)
   end
   if type(saved.endAt) == "number" then
     noctalia.state.set("focus.endAt", saved.endAt)

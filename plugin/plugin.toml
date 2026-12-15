@@ -1,12 +1,59 @@
 id          = "amriel/amriel"
 name        = "Amriel"
-version     = "1.7.0"
+version     = "1.8.0"
 plugin_api  = 42
 author      = "float"
 license     = "MIT"
 icon        = "sparkles"
 description = "Amriel menu, widget shelf, media widget, settings panel, keybind cheatsheet and fun bar widgets, drawn by Noctalia itself."
 tags        = ["desktop", "settings"]
+
+# Plugin settings, edited in Noctalia Settings -> Plugins or with
+#   noctalia msg config-set plugin_settings.amriel/amriel.<key> <value>
+[[setting]]
+key         = "focus_minutes"
+type        = "int"
+label_key   = "settings.focus_minutes.label"
+description_key = "settings.focus_minutes.description"
+default     = 25
+min         = 5
+max         = 120
+
+[[setting]]
+key         = "break_minutes"
+type        = "int"
+label_key   = "settings.break_minutes.label"
+description_key = "settings.break_minutes.description"
+default     = 5
+min         = 1
+max         = 60
+
+[[setting]]
+key         = "media_interval"
+type        = "int"
+label_key   = "settings.media_interval.label"
+description_key = "settings.media_interval.description"
+default     = 2
+min         = 1
+max         = 30
+
+[[setting]]
+key         = "updates_minutes"
+type        = "int"
+label_key   = "settings.updates_minutes.label"
+description_key = "settings.updates_minutes.description"
+default     = 30
+min         = 5
+max         = 720
+
+[[setting]]
+key         = "net_history"
+type        = "int"
+label_key   = "settings.net_history.label"
+description_key = "settings.net_history.description"
+default     = 28
+min         = 8
+max         = 60
 
 # Bar button on the left end of the bar.
 [[widget]]

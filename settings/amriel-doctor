@@ -96,6 +96,21 @@ else
     warn "Niri is not reachable (not in a Niri session?)"
 fi
 
+# Wallpapers.
+echo
+echo "Wallpapers"
+WALL_DIR="$HOME/.local/share/amriel/wallpapers"
+if [ -d "$WALL_DIR" ]; then
+    count=$(find "$WALL_DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | wc -l | tr -d ' ')
+    if [ "${count:-0}" -gt 0 ]; then
+        ok "$count wallpaper(s) in $WALL_DIR"
+    else
+        warn "No wallpapers in $WALL_DIR (run amriel-install or ./install.sh)"
+    fi
+else
+    warn "No wallpaper folder at $WALL_DIR (run amriel-install or ./install.sh)"
+fi
+
 # Overview blur.
 echo
 echo "Overview blur"

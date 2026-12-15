@@ -1,5 +1,44 @@
 # Amriel shell changelog
 
+## 1.8.0
+
+### Added
+
+- Amriel plugin settings, edited in **Noctalia Settings → Plugins** or in
+  `config.toml` under `[plugin_settings."amriel/amriel"]`: focus length, break
+  length, media refresh rate, update check interval and net graph points.
+- Amriel Settings now has a **Wallpaper** card that lists the Amriel wallpapers
+  and sets the chosen one at once.
+- New controls in Amriel Settings: top bar position and auto-hide, dock running
+  apps, running dots and hover magnification, and night light warmth.
+- `amriel-doctor` checks the wallpaper folder.
+
+### Changed
+
+- The media widget slows down to one check every 8 seconds when nothing plays,
+  so it costs less while idle.
+- The app menu reads the `Exec` line with real argument parsing and quotes every
+  argument. App names with spaces and symbols now start correctly.
+- The app menu reloads the app list when it opens after 30 seconds, so newly
+  installed apps appear without a plugin reload.
+- The installer adds `pacman-contrib` for `checkupdates`, copies the plugin
+  translations and resets its own checkout when an update fails.
+
+### Fixed
+
+- **Top bar auto-hide and dock Dynamic now hide completely.** The Niri layer
+  rule forced `blur true` on every Noctalia surface, so a hidden bar or dock
+  left a blur rectangle on the wallpaper. Noctalia publishes its own blur
+  regions, so the rule now only sets `xray false`.
+- The dock **Dynamic** style also turns `smart_auto_hide` off and reloads the
+  dock, so it slides out with the pointer instead of keeping a fixed layer.
+- The bar **Auto-hide** toggle turns `smart_auto_hide` off, so the toggle means
+  what it says.
+- `niri/config.kdl` no longer hard-codes `/home/float`. The config works for
+  any user name. Amriel Settings calls the helper scripts by full path.
+- The Focus timer starts fresh with the new length after a focus or break
+  length change.
+
 ## 1.7.0
 
 ### Added

@@ -3,10 +3,8 @@
 
 spawn-at-startup "noctalia"
 
-// Make the Amriel apps visible to Noctalia and to niri spawns.
-environment {
-    PATH "/home/float/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/bin"
-}
+// PATH comes from the login session, so this file works for any user name.
+// The Amriel plugin calls its helper scripts by full path (~/.local/bin).
 
 input {
     keyboard {
@@ -99,14 +97,13 @@ window-rule {
     default-window-height { fixed 920; }
 }
 
-// Noctalia paints blur behind its own surfaces.
+// Noctalia publishes its own blur regions (compositor_blur) on these surfaces,
+// so do not force blur true here. A forced blur covers the whole layer even
+// when an auto-hidden bar or dock fades out, and leaves a blur rectangle.
 layer-rule {
     match namespace="^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd)$"
     background-effect {
-        blur true
         xray false
-        noise 0.03
-        saturation 1.25
     }
 }
 
